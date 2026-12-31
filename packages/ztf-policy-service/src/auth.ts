@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { NextFunction, Request, Response } from "express";
-import { FailureLimiter, ZtfError } from "ztf-sdk";
+import { FailureLimiter, ZtfError } from "@ztfjs/sdk";
 
 export { FailureLimiter };
 

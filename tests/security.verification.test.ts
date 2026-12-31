@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import express from "express";
 import jwt from "jsonwebtoken";
-import { ztf, requireZtfAccess } from "ztf-express-mw";
-import { MemorySecurityStore, RiskAssessor, totpAt, base32Encode } from "ztf-policy-service";
+import { ztf, requireZtfAccess } from "@ztfjs/express-mw";
+import { MemorySecurityStore, RiskAssessor, totpAt, base32Encode } from "@ztfjs/policy-service";
 import { SECRET, UA_OTHER, build, enrollMfa, get, login, post, sign } from "./security.helpers.js";
 
 afterEach(() => { vi.useRealTimers(); });
@@ -222,7 +222,7 @@ describe("MFA step-up and risk", () => {
     assess.mockRestore();
   });
   it("maps scores to the four levels", async () => {
-    const { levelForScore, DEFAULT_RISK_CONFIG: c } = await import("ztf-policy-service");
+    const { levelForScore, DEFAULT_RISK_CONFIG: c } = await import("@ztfjs/policy-service");
     expect([0, 30, 60, 90].map((s) => levelForScore(s, c.levels))).toEqual(["low", "medium", "high", "critical"]);
   });
   it("never writes tokens, device credentials or MFA secrets to the audit log", async () => {

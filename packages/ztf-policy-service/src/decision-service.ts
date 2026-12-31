@@ -1,5 +1,5 @@
-import type { AuditEvent, DecisionResponse, ReasonCode } from "ztf-sdk";
-import { ZtfError } from "ztf-sdk";
+import type { AuditEvent, DecisionResponse, ReasonCode } from "@ztfjs/sdk";
+import { ZtfError } from "@ztfjs/sdk";
 import { matchSensitiveAction } from "./security/service.js";
 import type { SecurityService, Verdict } from "./security/service.js";
 import type { AuditLogger } from "./audit.js";

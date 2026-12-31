@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parsePolicyDocument, validatePolicies, validatePolicy, resolveRequestId } from "ztf-sdk";
+import { parsePolicyDocument, validatePolicies, validatePolicy, resolveRequestId } from "@ztfjs/sdk";
 
 const base = { id: "orders-read", name: "Read orders", enabled: true, effect: "ALLOW", resource: "orders", actions: ["read"] };
 

@@ -15,17 +15,17 @@ rule-based risk scoring, optional Redis decision caching and MongoDB audit loggi
 
 ## Continuous verification, XSS, CSRF and brute force
 Sessions, token revocation, device trust, TOTP step-up, XSS/CSRF middleware and distributed login limiting are
-documented in [docs/SECURITY_FEATURES.md](docs/SECURITY_FEATURES.md), with the single-package `ztf-js` setup.
+documented in [docs/SECURITY_FEATURES.md](docs/SECURITY_FEATURES.md), with the single-package `@ztfjs/core` setup.
 
 ## Packages
 
 | Package | Purpose |
 |---|---|
-| `ztf-sdk` | Types, strict policy validation, typed errors, request IDs. `ztf-sdk` is browser-safe; `ztf-sdk/server` has the Node clients |
-| `ztf-express-mw` | The PEP: `ztf()`, `requireZtfAccess()`; subpaths `ztf-express-mw/jwt`, `ztf-express-mw/security`, `ztf-express-mw/adapters` |
-| `ztf-policy-service` | The PDS: ContextCollector, RiskAssessor, PolicyEngine, DecisionCache (Redis), AuditLogger (MongoDB), admin API, `ztf-pds` binary |
-| `ztf-js` | One-package facade: `new ZTF()` plus all middleware |
-| `ztf-cli` | `ztf init | status | doctor | policy validate | policy list | audit` |
+| `@ztfjs/sdk` | Types, strict policy validation, typed errors, request IDs. `@ztfjs/sdk` is browser-safe; `@ztfjs/sdk/server` has the Node clients |
+| `@ztfjs/express-mw` | The PEP: `ztf()`, `requireZtfAccess()`; subpaths `@ztfjs/express-mw/jwt`, `@ztfjs/express-mw/security`, `@ztfjs/express-mw/adapters` |
+| `@ztfjs/policy-service` | The PDS: ContextCollector, RiskAssessor, PolicyEngine, DecisionCache (Redis), AuditLogger (MongoDB), admin API, `ztf-pds` binary |
+| `@ztfjs/core` | One-package facade: `new ZTF()` plus all middleware |
+| `@ztfjs/cli` | `ztf init | status | doctor | policy validate | policy list | audit` |
 | `ztf-dashboard` | React + Vite admin console (private workspace, not published) |
 | `examples/express-demo` | An ordinary Express app with a small JWT login, protected with ZTF-JS |
 | `examples/campus-erp` | Custom user schema + `fromExpressUser()`, RBAC/ownerOnly, device approval, step-up grade update |
@@ -40,8 +40,8 @@ The packages are not published to npm. Use the workspace (development) or pack t
 git clone <this repo> && cd ztf-js
 npm install && npm run build:libs
 # in your own project, install from tarballs produced by `npm pack` in each packages/* directory:
-npm install ./ztf-sdk-0.1.0.tgz ./ztf-express-mw-0.1.0.tgz ./ztf-cli-0.1.0.tgz   # + ztf-policy-service to run the PDS
-npm install express@^5 jsonwebtoken@^9      # peer dependencies (jsonwebtoken only for ztf-express-mw/jwt)
+npm install ./ztfjs-sdk-0.1.0.tgz ./ztfjs-express-mw-0.1.0.tgz ./ztfjs-cli-0.1.0.tgz   # + @ztfjs/policy-service to run the PDS
+npm install express@^5 jsonwebtoken@^9      # peer dependencies (jsonwebtoken only for @ztfjs/express-mw/jwt)
 ```
 
 Requirements: Node ≥ 20.19, Express 5. `scripts/consumer-test.mjs` verifies exactly this flow in a clean directory.
@@ -65,7 +65,7 @@ ZTF_POLICY_FILE=policies/policies.json ZTF_PDS_PORT=4000 npx ztf-pds
 
 ```ts
 import express from "express";
-import { ztf, requireZtfAccess } from "ztf-express-mw";
+import { ztf, requireZtfAccess } from "@ztfjs/express-mw";
 
 const app = express();
 app.use(express.json());
@@ -87,7 +87,7 @@ A runnable end-to-end walkthrough with curl and expected statuses: `npm run buil
 
 ## Public API
 
-### `ztf(options?) → RequestHandler` (`ztf-express-mw`)
+### `ztf(options?) → RequestHandler` (`@ztfjs/express-mw`)
 Installs request context (`req.ztf`) and a validated `X-Request-Id`. It never blocks by itself.
 
 | Option | Meaning |
@@ -115,15 +115,15 @@ Route guard. `resourceAttributes(req)` supplies attributes of the object being a
 Only a well-formed `ALLOW` whose `requestId` matches the request passes. The guard sends its own responses, so an
 application error handler cannot turn a failure into access. Responses carry `X-Request-Id`.
 
-### `jwtAuth({ secret, algorithms, issuer?, audience?, rolesClaim?, attributeClaims? })` (`ztf-express-mw/jwt`)
+### `jwtAuth({ secret, algorithms, issuer?, audience?, rolesClaim?, attributeClaims? })` (`@ztfjs/express-mw/jwt`)
 Optional convenience for apps that use JWTs. `algorithms` is **required** (and `none` is rejected). Invalid tokens leave
 `req.user` unset, so the guard returns 401. On its own, `jwtAuth()` performs stateless signature/claim verification
 (no JWKS/key rotation); enable continuous verification via `ZTF` (or `ztf({ verification })`) for session and token revocation,
 see [docs/SECURITY_FEATURES.md](docs/SECURITY_FEATURES.md).
 
 ### SDK
-`ztf-sdk`: `validatePolicy`, `validatePolicies`, `parsePolicyDocument`, types (`Policy`, `DecisionRequest`, …), `ZtfError` family,
-`resolveRequestId`. `ztf-sdk/server`: `PdsClient`, `PdsAdminClient`, `probeReadiness`, `readPolicyFile`.
+`@ztfjs/sdk`: `validatePolicy`, `validatePolicies`, `parsePolicyDocument`, types (`Policy`, `DecisionRequest`, …), `ZtfError` family,
+`resolveRequestId`. `@ztfjs/sdk/server`: `PdsClient`, `PdsAdminClient`, `probeReadiness`, `readPolicyFile`.
 
 ## Middleware order
 
@@ -212,12 +212,12 @@ Demo users: alice/bob (customer), erin (employee), mia (manager), root (admin), 
 
 | | |
 |---|---|
-| **Built in** | Fail-closed PEP; RBAC + ABAC (roles, principal/resource attributes, ownership, risk bounds); default-deny and DENY-overrides; strict policy validation; rule-based explainable risk scoring (incl. `critical` gate); Redis decision cache with policy-version-aware keys; audit logging with required/best-effort modes; admin API with admin/auditor roles and throttling of failed authentication; JWT helper; continuous verification, session and token revocation; device trust (`HttpOnly` bearer cookie, not hardware-bound); TOTP MFA step-up; XSS headers/detection/DOMPurify/encoding/validation helpers, CSRF protection, and distributed login brute-force protection (opt-in middleware or `ZTF` defaults); unified `ztf-js` facade; CLI; dashboard |
+| **Built in** | Fail-closed PEP; RBAC + ABAC (roles, principal/resource attributes, ownership, risk bounds); default-deny and DENY-overrides; strict policy validation; rule-based explainable risk scoring (incl. `critical` gate); Redis decision cache with policy-version-aware keys; audit logging with required/best-effort modes; admin API with admin/auditor roles and throttling of failed authentication; JWT helper; continuous verification, session and token revocation; device trust (`HttpOnly` bearer cookie, not hardware-bound); TOTP MFA step-up; XSS headers/detection/DOMPurify/encoding/validation helpers, CSRF protection, and distributed login brute-force protection (opt-in middleware or `ZTF` defaults); unified `@ztfjs/core` facade; CLI; dashboard |
 | **You configure / integrate** | Your authentication/password verification (any provider, via `req.user` or `getPrincipal`); TLS and network isolation; MongoDB and persistent Redis (`appendonly yes`, `maxmemory-policy noeviction`); secrets management; reverse proxy / `trust proxy`; mounting XSS/CSRF/rate-limit middleware and output encoding; backups of the policy file |
 | **Not implemented (future)** | WebAuthn / hardware-bound device keys, MFA recovery codes, security notifications (e-mail/SMS), SIEM export, JWKS/key rotation (OIDC signature verification must run upstream before `fromOidcClaims()`), shared (multi-replica) policy store, shared risk state (risk counters are process-local per PDS replica), per-user admin accounts/SSO, multi-tenant isolation |
 
 ## Real application integration example
 
-An isolated Hostel Management integration copy is available at [`integrations/hostel-management`](integrations/hostel-management/README.md). It upgrades the original backend to Express 5, keeps MongoDB/JWT authentication host-owned, adds the `fromExpressUser()` adapter and ZTF policy guards to the existing protected routes, and includes local integration tests. Follow that guide from the monorepo root; it uses the local unpublished `ztf-js` workspace package.
+An isolated Hostel Management integration copy is available at [`integrations/hostel-management`](integrations/hostel-management/README.md). It upgrades the original backend to Express 5, keeps MongoDB/JWT authentication host-owned, adds the `fromExpressUser()` adapter and ZTF policy guards to the existing protected routes, and includes local integration tests. Follow that guide from the monorepo root; it uses the local unpublished `@ztfjs/core` workspace package.
 #   Z T F - J S  
  

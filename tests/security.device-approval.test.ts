@@ -13,7 +13,7 @@ import {
   RiskAssessor,
   SecurityService,
   totpAt
-} from "ztf-policy-service";
+} from "@ztfjs/policy-service";
 import { build, enrollMfa, get, login, post, sign } from "./security.helpers.js";
 
 afterEach(() => { vi.useRealTimers(); });

@@ -1,7 +1,7 @@
 import express from "express";
 import type { NextFunction, Request, Response } from "express";
-import type { AuditEvent } from "ztf-sdk";
-import { ZtfError, ZtfValidationError, validatePolicy } from "ztf-sdk";
+import type { AuditEvent } from "@ztfjs/sdk";
+import { ZtfError, ZtfValidationError, validatePolicy } from "@ztfjs/sdk";
 import type { AdminKey } from "./auth.js";
 import { adminOf, createAuthenticator } from "./auth.js";
 import type { AuditLogger } from "./audit.js";
@@ -9,7 +9,7 @@ import { normalizeAuditQuery } from "./audit.js";
 import type { DecisionCache } from "./decision-cache.js";
 import { DecisionService } from "./decision-service.js";
 import type { SecurityService } from "./security/service.js";
-import { SECURITY_RPC } from "ztf-sdk";
+import { SECURITY_RPC } from "@ztfjs/sdk";
 import type { Logger } from "./logger.js";
 import { silentLogger } from "./logger.js";
 import type { PolicyStore } from "./policy-store.js";

@@ -1,5 +1,5 @@
 import { Redis } from "ioredis";
-import type { DecisionResponse, Principal, AttrPrimitive } from "ztf-sdk";
+import type { DecisionResponse, Principal, AttrPrimitive } from "@ztfjs/sdk";
 import { canonicalJson, sha256Hex } from "./canonical.js";
 import type { DecisionContext } from "./context-collector.js";
 import type { Logger } from "./logger.js";

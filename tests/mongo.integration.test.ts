@@ -4,8 +4,8 @@
  * NOT executed in the original build sandbox (no MongoDB available there).
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { AuditEvent } from "ztf-sdk";
-import { AuditLogger, MongoAuditStore, normalizeAuditQuery } from "ztf-policy-service";
+import type { AuditEvent } from "@ztfjs/sdk";
+import { AuditLogger, MongoAuditStore, normalizeAuditQuery } from "@ztfjs/policy-service";
 
 const uri = process.env.MONGODB_TEST_URI;
 const ev = (o: Partial<AuditEvent>): AuditEvent => ({

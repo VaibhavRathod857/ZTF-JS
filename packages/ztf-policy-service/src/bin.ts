@@ -24,6 +24,11 @@
  *   ZTF_STEP_UP_CHALLENGE_TTL  step-up challenge TTL seconds (default 300)
  *   ZTF_STEP_UP_GRANT_TTL      single-use step-up grant TTL seconds (default 60)
  *   ZTF_STEP_UP_GRANT_MODE     optional | required (default optional)
+ *   ZTF_DEVICE_OTP_TTL         new-device email OTP TTL seconds (default 300)
+ *   ZTF_DEVICE_OTP_MAX_ATTEMPTS max new-device OTP verification attempts (default 5)
+ *   ZTF_DEVICE_OTP_RESEND_COOLDOWN cooldown seconds between OTP resends (default 60)
+ *   ZTF_DEVICE_OTP_MAX_RESENDS max resends per OTP challenge (default 3)
+ *   ZTF_DEVICE_OTP_MAX_REQUESTS max OTP issue requests per IP+account window (default 10)
  *   ZTF_SENSITIVE_ACTIONS      JSON map of "resource:action" -> { requireStepUp?, points? }
  *   ZTF_RISK_ENABLED           true | false (default true)
  *   ZTF_RISK_WINDOW_MS         sliding window ms (default 60000)
@@ -230,6 +235,11 @@ async function main() {
     deviceApprovalTtlSeconds: num("ZTF_DEVICE_APPROVAL_TTL", 300),
     deviceApprovalRequireCode: bool("ZTF_DEVICE_APPROVAL_CODE", true),
     deviceApprovalMaxAttempts: num("ZTF_DEVICE_APPROVAL_MAX_ATTEMPTS", 5),
+    deviceOtpTtlSeconds: num("ZTF_DEVICE_OTP_TTL", 300),
+    deviceOtpMaxAttempts: num("ZTF_DEVICE_OTP_MAX_ATTEMPTS", 5),
+    deviceOtpResendCooldownSeconds: num("ZTF_DEVICE_OTP_RESEND_COOLDOWN", 60),
+    deviceOtpMaxResends: num("ZTF_DEVICE_OTP_MAX_RESENDS", 3),
+    deviceOtpMaxRequestsPerWindow: num("ZTF_DEVICE_OTP_MAX_REQUESTS", 10),
     stepUpChallengeTtlSeconds: num("ZTF_STEP_UP_CHALLENGE_TTL", 300),
     stepUpGrantTtlSeconds: num("ZTF_STEP_UP_GRANT_TTL", 60),
     stepUpGrantMode,

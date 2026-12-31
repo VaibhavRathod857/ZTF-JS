@@ -1,5 +1,5 @@
-import type { AttrValue, Decision, Policy, ReasonCode, RiskAssessment, RiskLevel } from "ztf-sdk";
-import { RISK_LEVELS } from "ztf-sdk";
+import type { AttrValue, Decision, Policy, ReasonCode, RiskAssessment, RiskLevel } from "@ztfjs/sdk";
+import { RISK_LEVELS } from "@ztfjs/sdk";
 import type { DecisionContext } from "./context-collector.js";
 
 export interface EvaluationResult {

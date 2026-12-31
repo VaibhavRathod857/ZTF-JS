@@ -1,11 +1,11 @@
 /**
- * Secured example using the single `ztf-js` package (embedded policy service).
+ * Secured example using the single `@ztfjs/core` package (embedded policy service).
  *   JWT_SECRET=... DEMO_PASSWORD=... [ZTF_MFA_KEY=...] [REDIS_URL=...] npm run start:secure -w ztf-express-demo
  */
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import express from "express";
 import jwt from "jsonwebtoken";
-import { ZTF, csrfProtection, rateLimitProtection, requireZtfAccess, xssProtection } from "ztf-js";
+import { ZTF, csrfProtection, rateLimitProtection, requireZtfAccess, xssProtection } from "@ztfjs/core";
 
 const need = (k: string) => { const v = process.env[k]; if (!v) { console.error(`${k} is required`); process.exit(1); } return v; };
 const jwtSecret = need("JWT_SECRET");

@@ -10,6 +10,8 @@ export interface SecurityStore {
   set(key: string, value: string, ttlSeconds?: number): Promise<void>;
   /** Set only if absent. Returns false when the key already exists. */
   setIfAbsent(key: string, value: string, ttlSeconds?: number): Promise<boolean>;
+  /** Atomically replaces a key only when its current value strictly equals expectedValue (CAS). */
+  replaceIfMatch?(key: string, expectedValue: string, nextValue: string, ttlSeconds?: number): Promise<boolean>;
   del(...keys: string[]): Promise<void>;
   /** Atomic increment; the TTL starts with the first increment. */
   incr(key: string, ttlSeconds: number, by?: number): Promise<number>;
@@ -84,6 +86,12 @@ export class MemorySecurityStore implements SecurityStore {
   async setIfAbsent(key: string, value: string, ttl?: number) {
     if (this.live(key)) return false;
     this.data.set(key, { v: value, exp: this.expiry(ttl) });
+    return true;
+  }
+  async replaceIfMatch(key: string, expectedValue: string, nextValue: string, ttl?: number) {
+    const e = this.live(key);
+    if (!e || typeof e.v !== "string" || e.v !== expectedValue) return false;
+    this.data.set(key, { v: nextValue, exp: this.expiry(ttl) });
     return true;
   }
   async del(...keys: string[]) { for (const k of keys) this.data.delete(k); }
@@ -185,6 +193,14 @@ return redis.call('DECRBY', KEYS[1], by)`;
 const INCR = `local n = redis.call('INCRBY', KEYS[1], ARGV[2])
 if redis.call('TTL', KEYS[1]) < 0 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end
 return n`;
+const REPLACE_IF_MATCH = `local cur = redis.call('GET', KEYS[1])
+if not cur or cur ~= ARGV[1] then return 0 end
+if tonumber(ARGV[3]) > 0 then
+  redis.call('SET', KEYS[1], ARGV[2], 'EX', ARGV[3])
+else
+  redis.call('SET', KEYS[1], ARGV[2])
+end
+return 1`;
 const SADD = `redis.call('SADD', KEYS[1], ARGV[2])
 if tonumber(ARGV[1]) > 0 and redis.call('TTL', KEYS[1]) < 0 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end
 return redis.call('SCARD', KEYS[1])`;
@@ -300,6 +316,10 @@ export class RedisSecurityStore implements SecurityStore {
   async setIfAbsent(key: string, value: string, ttl?: number) {
     const r = ttl ? await this.redis.set(this.k(key), value, "EX", ttl, "NX") : await this.redis.set(this.k(key), value, "NX");
     return r === "OK";
+  }
+  async replaceIfMatch(key: string, expectedValue: string, nextValue: string, ttl?: number) {
+    const r = await this.redis.eval(REPLACE_IF_MATCH, 1, this.k(key), expectedValue, nextValue, ttl ?? 0);
+    return Number(r) === 1;
   }
   async del(...keys: string[]) { if (keys.length) await this.redis.del(...keys.map((k) => this.k(k))); }
   async incr(key: string, ttl: number, by = 1) { return Number(await this.redis.eval(INCR, 1, this.k(key), ttl, by)); }

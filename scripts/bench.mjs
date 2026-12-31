@@ -29,7 +29,7 @@ const startPds = async (port, { redis }) => {
 };
 const startApp = async (port, { pdsPort, guarded }) => {
   const code = guarded ? `
-    import express from "express"; import { ztf, requireZtfAccess } from "ztf-express-mw";
+    import express from "express"; import { ztf, requireZtfAccess } from "@ztfjs/express-mw";
     const app = express();
     app.use((q,_r,n)=>{ q.user = { id: "bench-user", roles: ["customer"] }; n(); });
     app.use(ztf({ policyServiceUrl: "http://127.0.0.1:${pdsPort}", serviceApiKey: "${SVC}" }));
@@ -56,7 +56,7 @@ const measure = async (title, opts) => {
 
 const rows = [];
 try {
-  // Everything runs from a script inside the repo so `ztf-express-mw` resolves through the workspace.
+  // Everything runs from a script inside the repo so `@ztfjs/express-mw` resolves through the workspace.
   const redisPort = 6391;
   spawnP("redis-server", ["--port", String(redisPort), "--save", "", "--appendonly", "no"], {});
   await sleep(500);

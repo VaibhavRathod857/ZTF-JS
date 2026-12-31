@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
-import type { AuditEvent, AuditPage, AuditQuery, AuditStats, RiskLevel } from "ztf-sdk";
-import { AuditUnavailableError, ZtfValidationError } from "ztf-sdk";
+import type { AuditEvent, AuditPage, AuditQuery, AuditStats, RiskLevel } from "@ztfjs/sdk";
+import { AuditUnavailableError, ZtfValidationError } from "@ztfjs/sdk";
 import type { Logger } from "./logger.js";
 import { silentLogger } from "./logger.js";
 

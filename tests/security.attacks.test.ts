@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import express from "express";
 import request from "supertest";
 import { z } from "zod";
-import { csrfProtection, escapeHtml, jsonForScript, safeUrl, sanitizeHtml, validateBody, xssProtection, detectXss } from "ztf-express-mw/security";
-import { MemorySecurityStore } from "ztf-policy-service";
+import { csrfProtection, escapeHtml, jsonForScript, safeUrl, sanitizeHtml, validateBody, xssProtection, detectXss } from "@ztfjs/express-mw/security";
+import { MemorySecurityStore } from "@ztfjs/policy-service";
 import { build, get, login } from "./security.helpers.js";
 
 afterEach(() => { vi.useRealTimers(); });

@@ -1,5 +1,5 @@
 /**
- * ztf-sdk/server: Node-only helpers (HTTP clients for the PDS, policy files).
+ * @ztfjs/sdk/server: Node-only helpers (HTTP clients for the PDS, policy files).
  */
 import { readFile } from "node:fs/promises";
 import type {

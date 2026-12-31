@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import type { AuditEvent, AuditPage, AuditQuery, AuditStats, ObservedUserDetail, Policy } from "ztf-sdk";
+import type { AuditEvent, AuditPage, AuditQuery, AuditStats, ObservedUserDetail, Policy } from "@ztfjs/sdk";
 import { ApiError, api, session } from "./api";
 import type { PdsStatus, Readiness, SecurityStatus } from "./api";
 import {
@@ -132,6 +132,8 @@ function eventSeverity(e: AuditEvent): { kind: string; label: string } {
     rc === "STEP_UP_FAILED" ||
     rc === "STEP_UP_GRANT_REJECTED" ||
     rc === "DEVICE_APPROVAL_FAILED" ||
+    rc === "DEVICE_OTP_FAILED" ||
+    rc === "DEVICE_OTP_EXPIRED" ||
     rc === "AUTHENTICATION_FAILED"
   ) {
     return { kind: "medium", label: "MEDIUM" };
@@ -747,8 +749,8 @@ function Risk() {
 
 const SECURITY_TABS = [
   { id: "all", label: "All", codes: undefined },
-  { id: "logins", label: "Logins", codes: ["LOGIN_SUCCEEDED", "LOGIN_FAILED"] },
-  { id: "devices", label: "Suspicious devices", codes: ["DEVICE_SUSPICIOUS", "DEVICE_APPROVAL_FAILED"] },
+  { id: "logins", label: "Logins", codes: ["LOGIN_SUCCEEDED", "LOGIN_FAILED", "DEVICE_OTP_REQUESTED", "DEVICE_OTP_RESENT", "DEVICE_OTP_VERIFIED", "DEVICE_OTP_FAILED", "DEVICE_OTP_EXPIRED", "DEVICE_OTP_RATE_LIMITED"] },
+  { id: "devices", label: "Suspicious devices", codes: ["DEVICE_SUSPICIOUS", "DEVICE_APPROVAL_FAILED", "DEVICE_OTP_FAILED", "DEVICE_OTP_RATE_LIMITED"] },
   { id: "stepup", label: "Step-up & grants", codes: ["STEP_UP_CHALLENGE_ISSUED", "STEP_UP_VERIFIED", "STEP_UP_FAILED", "STEP_UP_GRANT_ISSUED", "STEP_UP_GRANT_CONSUMED", "STEP_UP_GRANT_REJECTED"] },
   { id: "attacks", label: "Attacks", codes: ["BRUTE_FORCE_LOCKOUT", "CREDENTIAL_STUFFING", "DISTRIBUTED_GUESSING", "CSRF_REJECTED", "XSS_DETECTED"] }
 ] as const;
@@ -1286,8 +1288,14 @@ function Devices() {
                             {x.riskScore ?? 0}{x.anomalyCount ? ` (${x.anomalyCount})` : ""}
                           </Pill>
                         </td>
-                        <td className="nowrap tabular muted">{x.lastSeenAt ? fmtTime(x.lastSeenAt) : "—"}</td>
-                        <td className="nowrap tabular muted">{x.lastIp ?? "—"}</td>
+                        <td className="nowrap tabular muted">
+                          {x.lastSeenAt ? fmtTime(x.lastSeenAt) : "—"}
+                          {x.lastLoginAt && <span className="sub-line">Login {fmtShortTime(x.lastLoginAt)}</span>}
+                        </td>
+                        <td className="nowrap tabular muted">
+                          {x.lastIp ?? "—"}
+                          {x.lastLocation && <span className="sub-line">{x.lastLocation}</span>}
+                        </td>
                         <td>
                           <div className="actions">
                             {x.status === "pending" && (

@@ -2,7 +2,7 @@
 
 Demonstrates protecting an existing Express app with a custom host user schema (`empId`, `roleTags`, `dept`, `suspended`) using:
 
-- `fromExpressUser()` identity adapter (`ztf-express-mw/adapters`)
+- `fromExpressUser()` identity adapter (`@ztfjs/express-mw/adapters`)
 - Declarative RBAC + `ownerOnly` policies in [policies.json](policies.json)
 - Trusted device approval (`POST /ztf/devices`, `POST /ztf/devices/:id/approval-challenge`, `POST /ztf/devices/approvals/:challengeId/approve` or `/verify-totp`)
 - Step-up grant protection (`Policy.requireStepUp: true`) for `POST /api/students/:id/grades`

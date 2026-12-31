@@ -1,5 +1,5 @@
 /**
- * "ztf-express-mw/adapters": Universal, domain-independent identity adapters.
+ * "@ztfjs/express-mw/adapters": Universal, domain-independent identity adapters.
  *
  * Host applications remain authoritative for primary authentication, user storage,
  * password verification, and role definitions. These adapters strictly validate and
@@ -10,8 +10,8 @@
  * MUST be performed by your trusted OIDC/JWT library BEFORE calling fromOidcClaims().
  */
 import type { NextFunction, Request, RequestHandler, Response } from "express";
-import type { AttrPrimitive } from "ztf-sdk";
-import { ZtfConfigError, ZtfError } from "ztf-sdk";
+import type { AttrPrimitive } from "@ztfjs/sdk";
+import { ZtfConfigError, ZtfError } from "@ztfjs/sdk";
 
 export type AuthState =
   | "authenticated"

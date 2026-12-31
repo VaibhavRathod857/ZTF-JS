@@ -1,7 +1,7 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
-import type { Policy } from "ztf-sdk";
-import { PolicyValidationError, ZtfError, parsePolicyDocument, validatePolicy } from "ztf-sdk";
+import type { Policy } from "@ztfjs/sdk";
+import { PolicyValidationError, ZtfError, parsePolicyDocument, validatePolicy } from "@ztfjs/sdk";
 import { canonicalJson, sha256Hex } from "./canonical.js";
 import type { Logger } from "./logger.js";
 import { silentLogger } from "./logger.js";

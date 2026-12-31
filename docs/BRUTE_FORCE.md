@@ -27,7 +27,7 @@ Generate a dedicated key with `openssl rand -hex 32` and store it only on the po
 Mount on any authentication endpoint after body parsing:
 
 ```ts
-import { rateLimitProtection } from "ztf-express-mw/security";
+import { rateLimitProtection } from "@ztfjs/express-mw/security";
 
 app.post("/auth/login", rateLimitProtection({ scope: "login" }), yourLoginHandler);
 ```
@@ -51,7 +51,7 @@ app.post(
 Use `reportLoginFailure()`, `reportLoginSuccess()`, and `sendRateLimit()` when your application manages authentication responses directly (for example, Passport, OIDC callbacks, GraphQL resolvers, or multi-step flows):
 
 ```ts
-import { reportLoginFailure, reportLoginSuccess, sendRateLimit } from "ztf-express-mw/security";
+import { reportLoginFailure, reportLoginSuccess, sendRateLimit } from "@ztfjs/express-mw/security";
 
 app.post("/auth/login", async (req, res) => {
   const account = typeof req.body?.identifier === "string" ? req.body.identifier : undefined;

@@ -9,13 +9,14 @@ const p = (rel: string) => fileURLToPath(new URL(rel, import.meta.url));
 export default defineConfig({
   resolve: {
     alias: [
-      { find: /^ztf-sdk\/server$/, replacement: p("./packages/ztf-sdk/src/server.ts") },
-      { find: /^ztf-sdk$/, replacement: p("./packages/ztf-sdk/src/index.ts") },
-      { find: /^ztf-express-mw\/jwt$/, replacement: p("./packages/ztf-express-mw/src/jwt.ts") },
-      { find: /^ztf-express-mw\/security$/, replacement: p("./packages/ztf-express-mw/src/security.ts") },
-      { find: /^ztf-js$/, replacement: p("./packages/ztf-js/src/index.ts") },
-      { find: /^ztf-express-mw$/, replacement: p("./packages/ztf-express-mw/src/index.ts") },
-      { find: /^ztf-policy-service$/, replacement: p("./packages/ztf-policy-service/src/index.ts") }
+      { find: /^@ztfjs\/sdk\/server$/, replacement: p("./packages/ztf-sdk/src/server.ts") },
+      { find: /^@ztfjs\/sdk$/, replacement: p("./packages/ztf-sdk/src/index.ts") },
+      { find: /^@ztfjs\/express-mw\/jwt$/, replacement: p("./packages/ztf-express-mw/src/jwt.ts") },
+      { find: /^@ztfjs\/express-mw\/security$/, replacement: p("./packages/ztf-express-mw/src/security.ts") },
+      { find: /^@ztfjs\/express-mw\/adapters$/, replacement: p("./packages/ztf-express-mw/src/adapters.ts") },
+      { find: /^@ztfjs\/core$/, replacement: p("./packages/ztf-js/src/index.ts") },
+      { find: /^@ztfjs\/express-mw$/, replacement: p("./packages/ztf-express-mw/src/index.ts") },
+      { find: /^@ztfjs\/policy-service$/, replacement: p("./packages/ztf-policy-service/src/index.ts") }
     ]
   },
   test: {

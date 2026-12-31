@@ -10,10 +10,10 @@ ZTF-JS is an application-independent Zero Trust authorization framework for Expr
 flowchart LR
   subgraph Host["Host Express Application"]
     Auth["Primary Auth\n(passwords / session / IdP / OIDC)"]
-    Adapter["Identity Adapter\n(ztf-express-mw/adapters)"]
+    Adapter["Identity Adapter\n(@ztfjs/express-mw/adapters)"]
     PEP["PEP: ztf() + requireZtfAccess()\n+ login hooks + /ztf routes"]
   end
-  subgraph PDS["Policy Decision Service (ztf-pds or embedded ztf-js)"]
+  subgraph PDS["Policy Decision Service (ztf-pds or embedded @ztfjs/core)"]
     CC["ContextCollector"]
     SS["SecurityService\n(sessions, devices, challenges,\ngrants, MFA, HMAC brute-force)"]
     RE["Configurable RiskAssessor\n(process-local per replica)"]
@@ -85,17 +85,17 @@ done
 npm install ./packs/*.tgz express@^5 jsonwebtoken@^9
 ```
 
-`jsonwebtoken` is optional (required only for `ztf-express-mw/jwt` or your own JWT verification).
+`jsonwebtoken` is optional (required only for `@ztfjs/express-mw/jwt` or your own JWT verification).
 
 ---
 
 ## 3. Quick-Start Guide
 
-**Option A — Single-package embedded mode (`ztf-js`):** Best for monoliths or local evaluation.
+**Option A — Single-package embedded mode (`@ztfjs/core`):** Best for monoliths or local evaluation.
 
 ```js
 import express from "express";
-import { ZTF, fromExpressUser, requireZtfAccess } from "ztf-js";
+import { ZTF, fromExpressUser, requireZtfAccess } from "@ztfjs/core";
 
 const ztf = new ZTF({
   jwtSecret: process.env.JWT_SECRET,            // >= 32 chars
@@ -108,7 +108,7 @@ const ztf = new ZTF({
 });
 ```
 
-**Option B — Remote Policy Decision Service (`ztf-pds` + `ztf-express-mw`):** Best for microservices and central policy management.
+**Option B — Remote Policy Decision Service (`ztf-pds` + `@ztfjs/express-mw`):** Best for microservices and central policy management.
 
 ```bash
 ZTF_SERVICE_KEYS=<32+ chars> ZTF_ADMIN_KEYS=ops:admin:<32+ chars> \
@@ -210,7 +210,7 @@ PEP env vars: `ZTF_PDS_URL`, `ZTF_SERVICE_KEY`. CLI env vars: `ZTF_PDS_URL`, `ZT
 - **`ztf-pds` with `REDIS_URL`:** Now requires `ZTF_ACCOUNT_HASH_KEY` (`>= 32` non-whitespace chars, non-placeholder) at startup so all replicas share one HMAC-SHA256 account-hashing key.
 - **Direct `new SecurityService(redisStore, ...)` callers:** Must now pass `accountHashKey` for non-memory stores.
 - **Direct `accountTag()` callers:** Signature changed from `(account)` to `(account, secret, canonical?)` (no plain SHA-256 fallback).
-- **Opt-in features:** Add `Policy.requireStepUp: true`, `sensitiveActions`, `ZTF_STEP_UP_GRANT_MODE=required`, `RiskConfig`, or `ztf-express-mw/adapters` incrementally.
+- **Opt-in features:** Add `Policy.requireStepUp: true`, `sensitiveActions`, `ZTF_STEP_UP_GRANT_MODE=required`, `RiskConfig`, or `@ztfjs/express-mw/adapters` incrementally.
 
 ---
 

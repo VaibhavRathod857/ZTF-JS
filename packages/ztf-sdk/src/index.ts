@@ -1,6 +1,6 @@
 /**
- * ztf-sdk (browser-safe entry point).
- * Server-only code (PDS clients, file helpers) lives in `ztf-sdk/server`.
+ * @ztfjs/sdk (browser-safe entry point).
+ * Server-only code (PDS clients, file helpers) lives in `@ztfjs/sdk/server`.
  */
 export * from "./types.js";
 export * from "./errors.js";

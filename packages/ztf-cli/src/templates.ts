@@ -1,4 +1,4 @@
-import type { Policy } from "ztf-sdk";
+import type { Policy } from "@ztfjs/sdk";
 
 /** Example policies for the four common personas. Resource "orders" is just an example name. */
 export const SAMPLE_POLICIES: Policy[] = [

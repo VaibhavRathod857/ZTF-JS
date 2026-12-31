@@ -1,4 +1,4 @@
-import type { AuditPage, AuditQuery, AuditStats, DeviceInfo, ObservedUserDetail, ObservedUserSummary, Policy, SessionInfo } from "ztf-sdk";
+import type { AuditPage, AuditQuery, AuditStats, DeviceInfo, ObservedUserDetail, ObservedUserSummary, Policy, SessionInfo } from "@ztfjs/sdk";
 
 export interface PdsStatus {
   service: string; version: string; policyVersion: string; policyCount: number; enabledPolicyCount: number;

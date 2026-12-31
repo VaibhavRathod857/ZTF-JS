@@ -37,6 +37,12 @@ export interface DeviceInfo {
   createdAt: string;
   lastSeenAt: string | null;
   lastIp: string | null;
+  /** Timestamp of first successful login completed on this device (when tracked). */
+  firstLoginAt?: string | null;
+  /** Timestamp of most recent successful login completed on this device (when tracked). */
+  lastLoginAt?: string | null;
+  /** Approximate login location supplied only by a trusted server-side source (never fabricated). */
+  lastLocation?: string | null;
   /** Bounded server-computed risk score (0..100). */
   riskScore?: number;
   /** True when recent anomalies or high risk were recorded for this device. */
@@ -160,6 +166,8 @@ export type SecurityEventType =
   | "SESSION_CREATED" | "SESSION_REVOKED" | "SESSION_CONTEXT_CHANGED" | "TOKEN_REVOKED" | "CREDENTIALS_CHANGED"
   | "DEVICE_REGISTERED" | "DEVICE_APPROVED" | "DEVICE_REVOKED" | "DEVICE_SUSPICIOUS"
   | "DEVICE_APPROVAL_REQUESTED" | "DEVICE_APPROVAL_FAILED"
+  | "DEVICE_OTP_REQUESTED" | "DEVICE_OTP_RESENT" | "DEVICE_OTP_VERIFIED"
+  | "DEVICE_OTP_FAILED" | "DEVICE_OTP_EXPIRED" | "DEVICE_OTP_RATE_LIMITED"
   | "STEP_UP_CHALLENGE_ISSUED" | "STEP_UP_VERIFIED" | "STEP_UP_FAILED"
   | "STEP_UP_GRANT_ISSUED" | "STEP_UP_GRANT_CONSUMED" | "STEP_UP_GRANT_REJECTED"
   | "MFA_ENROLLED" | "MFA_VERIFIED" | "MFA_FAILED" | "MFA_RESET" | "CRITICAL_RISK";
@@ -205,6 +213,46 @@ export interface DeviceRegistration {
   credential: string;
 }
 
+export type DeviceLoginStatus = "trusted" | "pending" | "revoked" | "unknown";
+
+export interface DeviceLoginCheckResult {
+  status: DeviceLoginStatus;
+  /** Present when the credential matched a device owned by this user (never includes secretHash). */
+  device?: DeviceInfo;
+}
+
+export interface DeviceOtpChallengeIssued {
+  challengeId: string;
+  purpose: "device-login-otp";
+  /** Opaque challenge token ("<challengeId>.<secret>"). Place ONLY in an HttpOnly cookie; only SHA-256 is stored. */
+  challengeToken: string;
+  /** Six-digit CSPRNG OTP returned ONLY to the trusted host backend for email delivery; never stored plaintext or sent to clients. */
+  otpCode: string;
+  expiresAt: string;
+  resendAvailableAt: string;
+  maxAttempts: number;
+  maxResends: number;
+}
+
+export interface DeviceOtpResendIssued {
+  challengeId: string;
+  /** Verified owner ID returned strictly to the trusted host backend so it can email the registered address without storing PII in PDS. */
+  userId: string;
+  /** Freshly rotated 6-digit CSPRNG OTP returned ONLY to the trusted host backend for email delivery. */
+  otpCode: string;
+  expiresAt: string;
+  resendAvailableAt: string;
+  resendsRemaining: number;
+  attemptsRemaining: number;
+}
+
+export interface DeviceOtpVerifyResult {
+  device: DeviceInfo;
+  /** Store ONLY in an HttpOnly cookie. Shown once. */
+  deviceCredential: string;
+  session: SessionInfo;
+}
+
 export interface MfaEnrollment {
   secret: string;
   otpauthUrl: string;
@@ -230,6 +278,14 @@ export interface SecurityClient {
   registerDevice(actor: Actor, name: string): Promise<DeviceRegistration>;
   listOwnDevices(actor: Actor): Promise<DeviceInfo[]>;
   revokeOwnDevice(actor: Actor, deviceId: string): Promise<void>;
+  checkLoginDevice(input: { userId: string; deviceCredential?: string; ip?: string; userAgent?: string; location?: string }): Promise<DeviceLoginCheckResult>;
+  issueDeviceOtpChallenge(input: { userId: string; ip?: string; userAgent?: string; deviceName?: string; location?: string }): Promise<DeviceOtpChallengeIssued>;
+  resendDeviceOtpChallenge(challengeId: string, input: { challengeToken: string; ip?: string }): Promise<DeviceOtpResendIssued>;
+  verifyDeviceOtpChallenge(
+    challengeId: string,
+    input: { challengeToken: string; code: string; deviceName?: string; ip?: string; userAgent?: string; location?: string }
+  ): Promise<DeviceOtpVerifyResult>;
+  cancelDeviceOtpChallenge(challengeId: string, input: { challengeToken: string }): Promise<void>;
   requestDeviceApproval(actor: Actor, deviceId: string, deviceCredential?: string): Promise<DeviceApprovalChallengeIssued>;
   listDeviceApprovals(actor: Actor): Promise<DeviceApprovalChallengeInfo[]>;
   approveDeviceWithChallenge(
@@ -258,6 +314,7 @@ export interface SecurityClient {
 export const SECURITY_RPC = [
   "createSession", "verifyActor", "logout", "listOwnSessions", "revokeOwnSession", "credentialsChanged",
   "registerDevice", "listOwnDevices", "revokeOwnDevice",
+  "checkLoginDevice", "issueDeviceOtpChallenge", "resendDeviceOtpChallenge", "verifyDeviceOtpChallenge", "cancelDeviceOtpChallenge",
   "requestDeviceApproval", "listDeviceApprovals", "approveDeviceWithChallenge", "verifyDeviceApprovalTotp", "cancelDeviceApproval",
   "requestStepUpChallenge", "verifyStepUpChallenge", "cancelStepUpChallenge",
   "mfaEnroll", "mfaConfirm", "mfaVerify",

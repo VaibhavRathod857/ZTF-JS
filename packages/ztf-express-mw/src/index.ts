@@ -1,10 +1,10 @@
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 import type {
   AttrPrimitive, DecisionRequest, DecisionResponse, DeviceMode, Principal, RiskLevel, SecurityClient, VerificationEvidence
-} from "ztf-sdk";
-import { resolveRequestId } from "ztf-sdk";
-import type { DecisionClient } from "ztf-sdk/server";
-import { PdsClient, ZtfConfigError } from "ztf-sdk/server";
+} from "@ztfjs/sdk";
+import { resolveRequestId } from "@ztfjs/sdk";
+import type { DecisionClient } from "@ztfjs/sdk/server";
+import { PdsClient, ZtfConfigError } from "@ztfjs/sdk/server";
 
 export type { DecisionClient };
 
@@ -56,7 +56,7 @@ export interface VerificationOptions {
 export interface ZtfOptions {
   /** Enables continuous verification on every guarded route. */
   verification?: VerificationOptions;
-  /** Used by the security middleware and routes in "ztf-express-mw/security". */
+  /** Used by the security middleware and routes in "@ztfjs/express-mw/security". */
   security?: SecurityClient;
   /** Secret for CSRF tokens (>= 32 chars). */
   csrfSecret?: string;

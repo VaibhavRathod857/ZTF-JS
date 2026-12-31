@@ -2,7 +2,7 @@
 
 Demonstrates protecting a session-based Express storefront using:
 
-- `fromExpressSession()` identity adapter (`ztf-express-mw/adapters`)
+- `fromExpressSession()` identity adapter (`@ztfjs/express-mw/adapters`)
 - `reportLoginFailure()`, `reportLoginSuccess()`, and `sendRateLimit()` brute-force hooks (`HTTP 429` + `Retry-After`)
 - Keyed HMAC-SHA256 account hashing (`ZTF_ACCOUNT_HASH_KEY`)
 - Configurable `RiskConfig` (`riskActions: { low: "allow", medium: "step-up", high: "deny", critical: "deny" }`)

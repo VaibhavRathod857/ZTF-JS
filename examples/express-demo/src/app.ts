@@ -4,8 +4,8 @@
  */
 import express from "express";
 import jwt from "jsonwebtoken";
-import { ztf, requireZtfAccess } from "ztf-express-mw";            // [ZTF] 1/3: import
-import { jwtAuth } from "ztf-express-mw/jwt";
+import { ztf, requireZtfAccess } from "@ztfjs/express-mw";            // [ZTF] 1/3: import
+import { jwtAuth } from "@ztfjs/express-mw/jwt";
 
 export interface DemoConfig {
   jwtSecret: string;

@@ -16,7 +16,7 @@ import express from "express";
 import {
   ZTF, fromExpressSession, readCookie, reportLoginFailure, reportLoginSuccess,
   requireZtfAccess, sendRateLimit
-} from "ztf-js";
+} from "@ztfjs/core";
 
 const DIR = dirname(fileURLToPath(import.meta.url));
 const hashPw = (pw, salt) => scryptSync(pw, salt, 32).toString("hex");

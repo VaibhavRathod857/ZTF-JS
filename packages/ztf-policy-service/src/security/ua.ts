@@ -24,7 +24,7 @@ const BROWSER_RULES: readonly [string, RegExp][] = [
   ["Edge", /\b(?:Edg|EdgA|EdgiOS|Edge)\//i],
   ["Opera", /\b(?:OPR|Opera)\//i],
   ["Firefox", /\bFirefox\//i],
-  ["Chrome", /\b(?:Chrome|CriOS)\//i],
+  ["Chrome", /\b(?:Chrome|CriOS|HeadlessChrome)\//i],
   ["Safari", /\bSafari\//i],
   ["curl", /\bcurl\//i],
   ["Node", /^(?:node|undici)\b|\bnode(?:\.js)?\//i]

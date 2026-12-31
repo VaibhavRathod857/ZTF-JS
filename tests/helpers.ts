@@ -1,11 +1,11 @@
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
 import express from "express";
-import type { Policy } from "ztf-sdk";
+import type { Policy } from "@ztfjs/sdk";
 import {
   AuditLogger, MemoryAuditStore, MemoryDecisionCache, MemoryPolicyStore, RiskAssessor, createPdsApp
-} from "ztf-policy-service";
-import type { AuditMode, DecisionCache, PolicyStore } from "ztf-policy-service";
+} from "@ztfjs/policy-service";
+import type { AuditMode, DecisionCache, PolicyStore } from "@ztfjs/policy-service";
 
 export const SERVICE_KEY = "service-key-0123456789";
 export const ADMIN_KEY = "admin-key-0123456789ab";

@@ -9,8 +9,8 @@
   "dependencies": {
     "express": "^5.0.0",
     "jsonwebtoken": "^9.0.2",
-    "ztf-express-mw": "^0.1.0",
-    "ztf-js": "^0.1.0",
-    "ztf-sdk": "^0.1.0"
+    "@ztfjs/express-mw": "^0.1.0",
+    "@ztfjs/core": "^0.1.0",
+    "@ztfjs/sdk": "^0.1.0"
   }
 }

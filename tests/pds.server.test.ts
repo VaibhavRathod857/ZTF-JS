@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import request from "supertest";
-import * as mw from "ztf-express-mw";
+import * as mw from "@ztfjs/express-mw";
 import { ADMIN_KEY, AUDITOR_KEY, SERVICE_KEY, buildApp, pol, startPds, user } from "./helpers.js";
 import type { Pds } from "./helpers.js";
 
@@ -211,7 +211,7 @@ describe("auth-failure events", () => {
 
 describe("audit query normalization", () => {
   it("refuses object-valued filters (what an extended query parser would produce)", async () => {
-    const { normalizeAuditQuery } = await import("ztf-policy-service");
+    const { normalizeAuditQuery } = await import("@ztfjs/policy-service");
     expect(() => normalizeAuditQuery({ principalId: { $ne: "x" } })).toThrow();
     expect(() => normalizeAuditQuery({ decision: ["ALLOW", "DENY"] })).toThrow();
     expect(() => normalizeAuditQuery({ $where: "1" })).toThrow(/unknown query parameter/);
@@ -220,7 +220,7 @@ describe("audit query normalization", () => {
     expect(() => normalizeAuditQuery({ eventTypes: "security, " })).toThrow();
   });
   it("normalizes and deduplicates minRiskLevel and eventTypes", async () => {
-    const { normalizeAuditQuery } = await import("ztf-policy-service");
+    const { normalizeAuditQuery } = await import("@ztfjs/policy-service");
     const q = normalizeAuditQuery({ minRiskLevel: "medium", eventTypes: "security, auth_failure,security" });
     expect(q.minRiskLevel).toBe("medium");
     expect(q.eventTypes).toEqual(["security", "auth_failure"]);

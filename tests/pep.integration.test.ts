@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import request from "supertest";
 import express from "express";
-import * as mw from "ztf-express-mw";
+import * as mw from "@ztfjs/express-mw";
 import { SERVICE_KEY, buildApp, pol, startPds, user } from "./helpers.js";
 import type { Pds } from "./helpers.js";
 

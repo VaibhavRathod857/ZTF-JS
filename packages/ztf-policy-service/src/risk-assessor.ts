@@ -1,5 +1,5 @@
-import type { Decision, RiskAssessment, RiskLevel } from "ztf-sdk";
-import { ZtfError } from "ztf-sdk";
+import type { Decision, RiskAssessment, RiskLevel } from "@ztfjs/sdk";
+import { ZtfError } from "@ztfjs/sdk";
 import type { DecisionContext } from "./context-collector.js";
 
 /**

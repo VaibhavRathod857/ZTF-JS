@@ -6,17 +6,17 @@ import { join } from "node:path";
 import express from "express";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { ztf, requireZtfAccess } from "ztf-express-mw";
+import { ztf, requireZtfAccess } from "@ztfjs/express-mw";
 import {
   fromExpressSession, fromExpressUser, fromOidcClaims, identityAdapter, normalizeVerifiedIdentity
-} from "ztf-express-mw/adapters";
-import type { VerifiedIdentity } from "ztf-express-mw/adapters";
+} from "@ztfjs/express-mw/adapters";
+import type { VerifiedIdentity } from "@ztfjs/express-mw/adapters";
 import {
   AuditLogger, DecisionService, MemoryAuditStore, MemoryDecisionCache, MemoryPolicyStore,
   MemorySecurityStore, RedisSecurityStore, RiskAssessor, SecurityService,
   levelForScore, sanitizeRiskReason, validateRiskConfig
-} from "ztf-policy-service";
-import type { Policy } from "ztf-sdk";
+} from "@ztfjs/policy-service";
+import type { Policy } from "@ztfjs/sdk";
 
 const HASH_KEY = "phase-e-hmac-account-hash-key-0123456789-abcd";
 const MFA_KEY = "phase-e-mfa-encryption-key-0123456789-abcdef";

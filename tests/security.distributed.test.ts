@@ -5,7 +5,7 @@ import { createServer } from "node:net";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { run } from "../packages/ztf-cli/src/index.js";
-import { AuditLogger, MemoryAuditStore, MemoryDecisionCache, MemoryPolicyStore, RedisSecurityStore, RiskAssessor, SecurityService, createPdsApp } from "ztf-policy-service";
+import { AuditLogger, MemoryAuditStore, MemoryDecisionCache, MemoryPolicyStore, RedisSecurityStore, RiskAssessor, SecurityService, createPdsApp } from "@ztfjs/policy-service";
 import { build, get, login } from "./security.helpers.js";
 import { ADMIN_KEY, AUDITOR_KEY, SERVICE_KEY, pol } from "./helpers.js";
 

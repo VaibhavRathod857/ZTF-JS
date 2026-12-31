@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { describe, expect, it } from "vitest";
-import { PdsAdminClient } from "ztf-sdk/server";
+import { PdsAdminClient } from "@ztfjs/sdk/server";
 
 describe("PdsAdminClient.audit query serialization", () => {
   it("serializes minRiskLevel and eventTypes and omits empty arrays", async () => {

@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import { PdsAdminClient, ZtfError, parsePolicyDocument, probeReadiness, securityAdminRequest } from "ztf-sdk/server";
+import { PdsAdminClient, ZtfError, parsePolicyDocument, probeReadiness, securityAdminRequest } from "@ztfjs/sdk/server";
 import { DEFAULT_CONFIG, ENV_EXAMPLE, SAMPLE_POLICIES } from "./templates.js";
 
 export interface CliIo {

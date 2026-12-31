@@ -6,7 +6,7 @@
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 import jwt from "jsonwebtoken";
 import type { Algorithm, Secret } from "jsonwebtoken";
-import { ZtfConfigError } from "ztf-sdk";
+import { ZtfConfigError } from "@ztfjs/sdk";
 import { readCookie } from "./index.js";
 
 export interface JwtAuthOptions {

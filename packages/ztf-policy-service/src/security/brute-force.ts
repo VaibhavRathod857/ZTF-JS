@@ -4,8 +4,8 @@
  * the account's counters afterwards. Lockouts always expire.
  */
 import { createHash, createHmac } from "node:crypto";
-import type { AttemptKey, AttemptLimits, AttemptVerdict, SecurityEventType } from "ztf-sdk";
-import { ZtfError } from "ztf-sdk";
+import type { AttemptKey, AttemptLimits, AttemptVerdict, SecurityEventType } from "@ztfjs/sdk";
+import { ZtfError } from "@ztfjs/sdk";
 import type { SecurityStore } from "./store.js";
 
 export const DEFAULT_ATTEMPT_LIMITS: AttemptLimits = {

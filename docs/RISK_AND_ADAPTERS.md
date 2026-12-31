@@ -37,7 +37,7 @@ Every score (`0..100`) maps deterministically to named rules, bounded weights, s
 
 Active non-secret risk configuration is reported under `risk` in `GET /admin/status`.
 
-## 2. Universal Identity Adapters (`ztf-express-mw/adapters`)
+## 2. Universal Identity Adapters (`@ztfjs/express-mw/adapters`)
 
 All adapters validate and normalize host identities into `req.user`, `req.ztfAuth`, and `req.ztfIdentity` without assuming any user schema, role names, or password database.
 

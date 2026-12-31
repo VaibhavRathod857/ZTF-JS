@@ -1,5 +1,5 @@
 {
-  "name": "ztf-sdk",
+  "name": "@ztfjs/sdk",
   "version": "0.1.0",
   "description": "ZTF-JS shared types, policy schema/validation, typed errors and PDS clients",
   "type": "module",
@@ -12,5 +12,6 @@
   },
   "files": ["dist", "README.md", "LICENSE"],
   "engines": { "node": ">=20.19" },
+  "publishConfig": { "access": "public" },
   "sideEffects": false
 }

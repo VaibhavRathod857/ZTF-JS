@@ -11,7 +11,7 @@ import {
   createPdsApp,
   parseUserAgent,
   uaFamily
-} from "ztf-policy-service";
+} from "@ztfjs/policy-service";
 import { ADMIN_KEY, AUDITOR_KEY, SERVICE_KEY, pol } from "./helpers.js";
 import { UA_OTHER, build, get, login, post } from "./security.helpers.js";
 

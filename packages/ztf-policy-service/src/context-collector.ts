@@ -1,5 +1,5 @@
-import type { AttrPrimitive, DecisionRequest, Principal, VerificationEvidence } from "ztf-sdk";
-import { ZtfValidationError } from "ztf-sdk";
+import type { AttrPrimitive, DecisionRequest, Principal, VerificationEvidence } from "@ztfjs/sdk";
+import { ZtfValidationError } from "@ztfjs/sdk";
 
 /**
  * Normalized decision context.

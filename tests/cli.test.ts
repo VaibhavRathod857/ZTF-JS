@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import request from "supertest";
-import * as mw from "ztf-express-mw";
+import * as mw from "@ztfjs/express-mw";
 import { run } from "../packages/ztf-cli/src/index.js";
 import { ADMIN_KEY, AUDITOR_KEY, SERVICE_KEY, buildApp, pol, startPds, user } from "./helpers.js";
 import type { Pds } from "./helpers.js";

@@ -7,12 +7,12 @@ import { join } from "node:path";
 import express from "express";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { ZTF, reportLoginFailure, reportLoginSuccess, sendRateLimit } from "ztf-js";
+import { ZTF, reportLoginFailure, reportLoginSuccess, sendRateLimit } from "@ztfjs/core";
 import {
   AuditLogger, BruteForceGuard, DEFAULT_ATTEMPT_LIMITS, MemoryAuditStore, MemorySecurityStore,
   RedisSecurityStore, RiskAssessor, SecurityService, accountTag
-} from "ztf-policy-service";
-import type { SecurityStore } from "ztf-policy-service";
+} from "@ztfjs/policy-service";
+import type { SecurityStore } from "@ztfjs/policy-service";
 
 const freePort = () => new Promise<number>((res) => { const s = createServer().listen(0, () => { const p = (s.address() as AddressInfo).port; s.close(() => res(p)); }); });
 const BIN = join(process.cwd(), "packages/ztf-policy-service/dist/bin.js");

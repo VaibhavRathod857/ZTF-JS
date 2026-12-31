@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { Policy } from "ztf-sdk";
+import type { Policy } from "@ztfjs/sdk";
 import {
   ContextCollector, MemoryPolicyStore, PolicyEngine, RiskAssessor, buildCacheKey
-} from "ztf-policy-service";
+} from "@ztfjs/policy-service";
 
 const collector = new ContextCollector();
 const engine = new PolicyEngine();

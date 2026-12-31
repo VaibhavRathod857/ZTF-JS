@@ -1,5 +1,5 @@
 /**
- * "ztf-express-mw/security": XSS, CSRF, brute-force middleware and the
+ * "@ztfjs/express-mw/security": XSS, CSRF, brute-force middleware and the
  * self-service routes for sessions, devices and MFA.
  */
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
@@ -9,8 +9,8 @@ import helmet from "helmet";
 import type { HelmetOptions } from "helmet";
 import createDOMPurify from "dompurify";
 import { JSDOM } from "jsdom";
-import type { Actor, AttemptKey, AttemptLimits, AttemptVerdict, AttrPrimitive, SecurityClient, SecurityEventType, SessionInfo } from "ztf-sdk";
-import { FailureLimiter, ZtfError, resolveRequestId } from "ztf-sdk";
+import type { Actor, AttemptKey, AttemptLimits, AttemptVerdict, AttrPrimitive, SecurityClient, SecurityEventType, SessionInfo } from "@ztfjs/sdk";
+import { FailureLimiter, ZtfError, resolveRequestId } from "@ztfjs/sdk";
 import { readCookie } from "./index.js";
 
 const fail = (res: Response, status: number, code: string, message: string, extra?: Record<string, unknown>) =>

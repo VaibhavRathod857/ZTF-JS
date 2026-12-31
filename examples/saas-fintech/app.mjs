@@ -17,8 +17,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import jwt from "jsonwebtoken";
-import { ZTF, fromOidcClaims, requireZtfAccess } from "ztf-js";
-import { MemoryAuditStore } from "ztf-policy-service";
+import { ZTF, fromOidcClaims, requireZtfAccess } from "@ztfjs/core";
+import { MemoryAuditStore } from "@ztfjs/policy-service";
 
 const DIR = dirname(fileURLToPath(import.meta.url));
 const ISSUER = "https://demo-idp.example.invalid";

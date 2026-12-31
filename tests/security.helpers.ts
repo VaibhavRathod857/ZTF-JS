@@ -1,10 +1,10 @@
 import express from "express";
 import jwt from "jsonwebtoken";
 import request from "supertest";
-import { ZTF, csrfProtection, rateLimitProtection, requireZtfAccess, xssProtection } from "ztf-js";
-import type { ZTFOptions } from "ztf-js";
-import { MemoryAuditStore, totpAt } from "ztf-policy-service";
-import type { RateLimitOptions } from "ztf-express-mw/security";
+import { ZTF, csrfProtection, rateLimitProtection, requireZtfAccess, xssProtection } from "@ztfjs/core";
+import type { ZTFOptions } from "@ztfjs/core";
+import { MemoryAuditStore, totpAt } from "@ztfjs/policy-service";
+import type { RateLimitOptions } from "@ztfjs/express-mw/security";
 
 export const SECRET = "test-jwt-secret-0123456789-abcdefghij";
 export const UA = "Mozilla/5.0 (Windows NT 10.0) Chrome/120.0";

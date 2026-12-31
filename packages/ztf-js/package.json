@@ -1,5 +1,5 @@
 {
-  "name": "ztf-js",
+  "name": "@ztfjs/core",
   "version": "0.1.0",
   "description": "ZTF-JS: Zero Trust framework for Express (one-package install)",
   "type": "module",
@@ -20,11 +20,14 @@
   "engines": {
     "node": ">=20.19"
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "dependencies": {
     "jsonwebtoken": "^9.0.2",
-    "ztf-express-mw": "^0.1.0",
-    "ztf-policy-service": "^0.1.0",
-    "ztf-sdk": "^0.1.0"
+    "@ztfjs/express-mw": "^0.1.0",
+    "@ztfjs/policy-service": "^0.1.0",
+    "@ztfjs/sdk": "^0.1.0"
   },
   "peerDependencies": {
     "express": "^5.0.0"

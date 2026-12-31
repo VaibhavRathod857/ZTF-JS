@@ -7,15 +7,15 @@ import express from "express";
 import jwt from "jsonwebtoken";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { ZTF, requireZtfAccess } from "ztf-js";
-import type { Policy } from "ztf-sdk";
-import { SECURITY_RPC, validatePolicy } from "ztf-sdk";
+import { ZTF, requireZtfAccess } from "@ztfjs/core";
+import type { Policy } from "@ztfjs/sdk";
+import { SECURITY_RPC, validatePolicy } from "@ztfjs/sdk";
 import {
   AuditLogger, DecisionService, MemoryAuditStore, MemoryDecisionCache, MemoryPolicyStore,
   MemorySecurityStore, RedisSecurityStore, RiskAssessor,
   computeResourceHash, matchSensitiveAction, totpAt, validateSensitiveActions
-} from "ztf-policy-service";
-import type { SecurityStore } from "ztf-policy-service";
+} from "@ztfjs/policy-service";
+import type { SecurityStore } from "@ztfjs/policy-service";
 
 const JWT_SECRET = "step-up-test-jwt-secret-0123456789-abcdef";
 const MFA_KEY = "step-up-test-mfa-secret-0123456789-abcdef";

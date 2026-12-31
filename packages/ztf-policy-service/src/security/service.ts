@@ -6,12 +6,12 @@ import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, 
 import type {
   Actor, AttemptKey, AttemptLimits, AttemptVerdict, AttrPrimitive, AuditEvent,
   DeviceApprovalChallengeInfo, DeviceApprovalChallengeIssued, DeviceApprovalMethod,
-  DeviceInfo, DeviceRegistration, DeviceStatus,
+  DeviceInfo, DeviceLoginCheckResult, DeviceOtpChallengeIssued, DeviceOtpResendIssued, DeviceOtpVerifyResult, DeviceRegistration, DeviceStatus,
   MfaEnrollment, ObservedUserDetail, ObservedUserSummary, ReasonCode, SecurityClient, SecurityEventType, SensitiveActionRule, SessionInfo,
   StepUpChallengeInfo, StepUpChallengeInput, StepUpChallengeIssued, StepUpGrantIssued, StepUpGrantMode, StepUpMethod, StepUpVerifyInput,
   VerificationEvidence
-} from "ztf-sdk";
-import { ZtfError, ZtfValidationError } from "ztf-sdk";
+} from "@ztfjs/sdk";
+import { ZtfError, ZtfValidationError } from "@ztfjs/sdk";
 import type { AuditLogger } from "../audit.js";
 import { canonicalJson, sha256Hex } from "../canonical.js";
 import type { RiskAssessor } from "../risk-assessor.js";
@@ -44,6 +44,16 @@ export interface SecurityConfig {
   deviceApprovalMaxAttempts: number;
   /** Allowed self-service device approval methods. */
   deviceApprovalMethods: DeviceApprovalMethod[];
+  /** Lifetime of a pre-auth new-device email OTP challenge in seconds. Default 300 (5 minutes). */
+  deviceOtpTtlSeconds: number;
+  /** Maximum OTP verification attempts before the challenge is burned. Default 5. */
+  deviceOtpMaxAttempts: number;
+  /** Cooldown between OTP resends in seconds. Default 60. */
+  deviceOtpResendCooldownSeconds: number;
+  /** Maximum resends allowed per OTP challenge. Default 3. */
+  deviceOtpMaxResends: number;
+  /** Maximum OTP generation requests per IP+account window. Default 10. */
+  deviceOtpMaxRequestsPerWindow: number;
   /** Lifetime of a step-up verification challenge in seconds. Default 300. */
   stepUpChallengeTtlSeconds: number;
   /** Lifetime of a single-use step-up authorization grant in seconds. Default 60. */
@@ -62,6 +72,8 @@ export const DEFAULT_SECURITY_CONFIG: SecurityConfig = {
   stepUpTtlSeconds: 300, stepUpAt: "high", freshLoginSeconds: 300,
   deviceApprovalTtlSeconds: 300, deviceApprovalRequireCode: true, deviceApprovalMaxAttempts: 5,
   deviceApprovalMethods: ["trusted-device", "totp"],
+  deviceOtpTtlSeconds: 300, deviceOtpMaxAttempts: 5, deviceOtpResendCooldownSeconds: 60,
+  deviceOtpMaxResends: 3, deviceOtpMaxRequestsPerWindow: 10,
   stepUpChallengeTtlSeconds: 300, stepUpGrantTtlSeconds: 60,
   stepUpMethods: ["totp", "trusted-device"], stepUpGrantMode: "optional",
   sensitiveActions: {},
@@ -98,6 +110,30 @@ interface DeviceApprovalRecord {
   methods: DeviceApprovalMethod[];
   createdAt: number;
   expiresAt: number;
+}
+
+interface DeviceLoginOtpRecord {
+  challengeId: string;
+  purpose: "device-login-otp";
+  userId: string;
+  secretHash: string;
+  requireCode: true;
+  codeMac: string;
+  codeKey?: string;
+  deviceName?: string;
+  userAgent: string;
+  ip: string | null;
+  location: string | null;
+  resends: number;
+  createdAt: number;
+  expiresAt: number;
+  resendAvailableAt: number;
+}
+
+interface DeviceLoginMeta {
+  firstLoginAt: number;
+  lastLoginAt: number;
+  lastLocation: string | null;
 }
 
 interface StepUpChallengeRecord {
@@ -481,15 +517,17 @@ export class SecurityService implements SecurityClient {
     if (!raw) return undefined;
     const r = JSON.parse(raw) as DeviceRecord;
     // Status lives apart from the record so activity updates can never undo a revocation.
-    const [statusRaw, seen, riskRaw, anomaliesRaw] = await Promise.all([
+    const [statusRaw, seen, riskRaw, anomaliesRaw, loginRaw] = await Promise.all([
       this.store.get(`d:${deviceId}:status`),
       this.store.get(`d:${deviceId}:seen`),
       this.store.get(`d:${deviceId}:risk`),
-      this.store.get(`d:${deviceId}:anomalies`)
+      this.store.get(`d:${deviceId}:anomalies`),
+      this.store.get(`d:${deviceId}:login`)
     ]);
     const status = (statusRaw ?? "pending") as DeviceStatus;
     const last = safeJson<{ at: number; ip: string | null }>(seen);
     const riskRec = safeJson<{ score: number; updatedAt: number; reason?: string }>(riskRaw);
+    const loginMeta = safeJson<DeviceLoginMeta>(loginRaw);
     const parsedUa = r.os === undefined || r.browser === undefined ? parseUserAgent(r.userAgent) : undefined;
     const riskScore = riskRec ? clampRisk(Number(riskRec.score)) : 0;
     const anomalyCount = anomaliesRaw ? Math.max(0, Math.floor(Number(anomaliesRaw) || 0)) : 0;
@@ -499,6 +537,9 @@ export class SecurityService implements SecurityClient {
       browser: r.browser !== undefined ? r.browser : (parsedUa?.browser ?? null),
       createdAt: iso(r.createdAt),
       lastSeenAt: last ? iso(last.at) : null, lastIp: last?.ip ?? null,
+      firstLoginAt: loginMeta ? iso(loginMeta.firstLoginAt) : null,
+      lastLoginAt: loginMeta ? iso(loginMeta.lastLoginAt) : null,
+      lastLocation: loginMeta?.lastLocation ?? null,
       riskScore, anomalyCount, suspicious: riskScore >= 60 || anomalyCount > 0,
       secretHash: r.secretHash
     };
@@ -835,6 +876,392 @@ export class SecurityService implements SecurityClient {
     }
     await this.store.del(`dchal:${challengeId}`, `dchal:${challengeId}:tries`);
     await this.store.removeMember(`udchal:${actor.userId}`, challengeId);
+  }
+
+  // ------------------------------------------------------------------ new-device login OTP verification
+  private cleanLocation(v: unknown): string | null {
+    if (typeof v !== "string") return null;
+    // eslint-disable-next-line no-control-regex
+    const cleaned = v.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 120);
+    return cleaned || null;
+  }
+
+  private cleanDeviceName(requested: unknown, ua: string | undefined): string {
+    if (typeof requested === "string") {
+      // eslint-disable-next-line no-control-regex
+      const trimmed = requested.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 80);
+      if (trimmed) return trimmed;
+    }
+    const parsed = parseUserAgent(ua);
+    if (parsed.browser && parsed.os) return `${parsed.browser} on ${parsed.os}`;
+    if (parsed.browser) return parsed.browser;
+    if (parsed.os) return `${parsed.os} device`;
+    return "Unrecognized device";
+  }
+
+  private deviceOtpMac(key: Buffer, challengeId: string, userId: string, code: string): string {
+    return createHmac("sha256", key)
+      .update(JSON.stringify(["device-login-otp", challengeId, userId, code]))
+      .digest("hex");
+  }
+
+  private deviceOtpRateLimits(): Partial<AttemptLimits> {
+    const base = this.config.deviceOtpMaxRequestsPerWindow;
+    return {
+      windowSeconds: 900,
+      maxPerPair: base,
+      maxPerAccount: base * 2,
+      maxPerIp: base * 5,
+      lockoutSeconds: 900,
+      delayAfter: base + 1
+    };
+  }
+
+  private deviceOtpRecordTtl(): number {
+    // Keep slightly past expiry so expired codes can be logged as DEVICE_OTP_EXPIRED while returning a generic error.
+    return this.config.deviceOtpTtlSeconds + 60;
+  }
+
+  private deviceOtpTriesTtl(): number {
+    // Preserve cumulative attempt budget across resends so resending never resets brute-force limits.
+    return this.deviceOtpRecordTtl() * (this.config.deviceOtpMaxResends + 1);
+  }
+
+  private async updateDeviceLoginMeta(deviceId: string, ip: string | undefined, location: string | null): Promise<void> {
+    const now = this.now();
+    const existing = safeJson<DeviceLoginMeta>(await this.store.get(`d:${deviceId}:login`));
+    const next: DeviceLoginMeta = {
+      firstLoginAt: existing?.firstLoginAt ?? now,
+      lastLoginAt: now,
+      lastLocation: location ?? existing?.lastLocation ?? null
+    };
+    await this.store.set(`d:${deviceId}:login`, JSON.stringify(next));
+    await this.store.set(`d:${deviceId}:seen`, JSON.stringify({ at: now, ip: ip ?? null }));
+  }
+
+  async checkLoginDevice(input: {
+    userId: string;
+    deviceCredential?: string;
+    ip?: string;
+    userAgent?: string;
+    location?: string;
+  }): Promise<DeviceLoginCheckResult> {
+    this.requireUser(input?.userId);
+    const verified = await this.verifyDeviceCredential(input.userId, input.deviceCredential);
+    if (!verified) return { status: "unknown" };
+    const loc = this.cleanLocation(input.location);
+    if (verified.status === "revoked") {
+      await this.recordDeviceRisk(verified.deviceId, 90, "revoked device login attempt", true, input.userId, input.ip);
+      const { secretHash: _h, ...device } = verified;
+      return { status: "revoked", device };
+    }
+    if (verified.status === "pending") {
+      const { secretHash: _h, ...device } = verified;
+      return { status: "pending", device };
+    }
+    await this.updateDeviceLoginMeta(verified.deviceId, input.ip, loc);
+    const { secretHash: _h, ...device } = (await this.deviceInfo(verified.deviceId))!;
+    return { status: "trusted", device };
+  }
+
+  async issueDeviceOtpChallenge(input: {
+    userId: string;
+    ip?: string;
+    userAgent?: string;
+    deviceName?: string;
+    location?: string;
+  }): Promise<DeviceOtpChallengeIssued> {
+    this.requireUser(input?.userId);
+    const rateKey: AttemptKey = { scope: "device-otp-issue", ip: input.ip ?? "unknown", account: input.userId };
+    const gate = await this.guard.check(rateKey, this.deviceOtpRateLimits());
+    if (!gate.allowed) {
+      await this.recordEvent({
+        type: "DEVICE_OTP_RATE_LIMITED", userId: input.userId, ip: input.ip,
+        detail: "phase=issue"
+      });
+      throw new ZtfError("ZTF_RATE_LIMITED", `Too many attempts; retry in ${gate.retryAfterSeconds}s`, 429);
+    }
+
+    const ttl = this.config.deviceOtpTtlSeconds;
+    const cooldown = this.config.deviceOtpResendCooldownSeconds;
+    const now = this.now();
+    const challengeId = randomUUID();
+    const secret = randomBytes(32).toString("base64url");
+    const otpCode = String(randomInt(0, 1_000_000)).padStart(6, "0");
+    const serverKey = this.serverPairingKey();
+    const key = serverKey ?? randomBytes(32);
+    const ua = (input.userAgent ?? "").slice(0, 200);
+    const location = this.cleanLocation(input.location);
+    const deviceName = typeof input.deviceName === "string" && input.deviceName.trim()
+      ? this.cleanDeviceName(input.deviceName, ua)
+      : undefined;
+
+    const rec: DeviceLoginOtpRecord = {
+      challengeId,
+      purpose: "device-login-otp",
+      userId: input.userId,
+      secretHash: sha(secret),
+      requireCode: true,
+      codeMac: this.deviceOtpMac(key, challengeId, input.userId, otpCode),
+      ...(!serverKey ? { codeKey: key.toString("base64url") } : {}),
+      ...(deviceName ? { deviceName } : {}),
+      userAgent: ua,
+      ip: input.ip ?? null,
+      location,
+      resends: 0,
+      createdAt: now,
+      expiresAt: now + ttl * 1000,
+      resendAvailableAt: now + cooldown * 1000
+    };
+
+    await this.store.set(`dotp:${challengeId}`, JSON.stringify(rec), this.deviceOtpRecordTtl());
+    await this.store.set(`dotp:${challengeId}:rcool`, "1", cooldown);
+    await this.recordEvent({
+      type: "DEVICE_OTP_REQUESTED", userId: input.userId, ip: input.ip,
+      detail: `challenge=${challengeId}${location ? ` location=${location}` : ""}`
+    });
+
+    return {
+      challengeId,
+      purpose: "device-login-otp",
+      challengeToken: `${challengeId}.${secret}`,
+      otpCode,
+      expiresAt: iso(rec.expiresAt),
+      resendAvailableAt: iso(rec.resendAvailableAt),
+      maxAttempts: this.config.deviceOtpMaxAttempts,
+      maxResends: this.config.deviceOtpMaxResends
+    };
+  }
+
+  async resendDeviceOtpChallenge(
+    challengeId: string,
+    input: { challengeToken: string; ip?: string }
+  ): Promise<DeviceOtpResendIssued> {
+    if (typeof challengeId !== "string" || !SID.test(challengeId)) {
+      throw invalidChallenge("Verification challenge is invalid or expired");
+    }
+    const raw = await this.store.get(`dotp:${challengeId}`);
+    const rec = safeJson<DeviceLoginOtpRecord>(raw);
+    const secretHash = this.parseChallengeSecretHash(challengeId, input?.challengeToken);
+    if (!rec || rec.purpose !== "device-login-otp" || !secretHash || !eqHex(secretHash, rec.secretHash)) {
+      throw invalidChallenge("Verification challenge is invalid or expired");
+    }
+    const now = this.now();
+    if (rec.expiresAt <= now) {
+      await this.store.del(`dotp:${challengeId}`, `dotp:${challengeId}:tries`, `dotp:${challengeId}:rcool`);
+      await this.recordEvent({
+        type: "DEVICE_OTP_EXPIRED", userId: rec.userId, ip: input.ip ?? rec.ip ?? undefined,
+        detail: `challenge=${challengeId} phase=resend`
+      });
+      throw invalidChallenge("Verification challenge is invalid or expired");
+    }
+    if (rec.resends >= this.config.deviceOtpMaxResends) {
+      await this.recordEvent({
+        type: "DEVICE_OTP_RATE_LIMITED", userId: rec.userId, ip: input.ip ?? rec.ip ?? undefined,
+        detail: `challenge=${challengeId} phase=resend_limit`
+      });
+      throw new ZtfError("ZTF_RATE_LIMITED", `Too many attempts; retry in ${this.config.deviceOtpTtlSeconds}s`, 429);
+    }
+
+    const triesNow = Number((await this.store.get(`dotp:${challengeId}:tries`)) ?? "0");
+    if (triesNow >= this.config.deviceOtpMaxAttempts) {
+      await this.store.del(`dotp:${challengeId}`, `dotp:${challengeId}:tries`, `dotp:${challengeId}:rcool`);
+      await this.recordEvent({
+        type: "DEVICE_OTP_RATE_LIMITED", userId: rec.userId, ip: input.ip ?? rec.ip ?? undefined,
+        detail: `challenge=${challengeId} phase=max_attempts`
+      });
+      throw new ZtfError("ZTF_RATE_LIMITED", "Too many verification attempts; sign in again", 429);
+    }
+
+    const cooldown = this.config.deviceOtpResendCooldownSeconds;
+    const coolRemaining = rec.resendAvailableAt > now ? Math.ceil((rec.resendAvailableAt - now) / 1000) : 0;
+    if (coolRemaining > 0 || !(await this.store.setIfAbsent(`dotp:${challengeId}:rcool`, "1", cooldown))) {
+      const wait = coolRemaining > 0 ? coolRemaining : (await this.store.ttl(`dotp:${challengeId}:rcool`)) || cooldown;
+      await this.recordEvent({
+        type: "DEVICE_OTP_RATE_LIMITED", userId: rec.userId, ip: input.ip ?? rec.ip ?? undefined,
+        detail: `challenge=${challengeId} phase=cooldown`
+      });
+      throw new ZtfError("ZTF_RATE_LIMITED", `Please wait; retry in ${wait}s`, 429);
+    }
+
+    const rateKey: AttemptKey = { scope: "device-otp-issue", ip: input.ip ?? rec.ip ?? "unknown", account: rec.userId };
+    const gate = await this.guard.check(rateKey, this.deviceOtpRateLimits());
+    if (!gate.allowed) {
+      await this.recordEvent({
+        type: "DEVICE_OTP_RATE_LIMITED", userId: rec.userId, ip: input.ip ?? rec.ip ?? undefined,
+        detail: `challenge=${challengeId} phase=resend_budget`
+      });
+      throw new ZtfError("ZTF_RATE_LIMITED", `Too many attempts; retry in ${gate.retryAfterSeconds}s`, 429);
+    }
+
+    const otpCode = String(randomInt(0, 1_000_000)).padStart(6, "0");
+    const serverKey = this.serverPairingKey();
+    const key = serverKey ?? (rec.codeKey ? Buffer.from(rec.codeKey, "base64url") : randomBytes(32));
+    const ttl = this.config.deviceOtpTtlSeconds;
+    const updated: DeviceLoginOtpRecord = {
+      ...rec,
+      codeMac: this.deviceOtpMac(key, challengeId, rec.userId, otpCode),
+      ...(!serverKey ? { codeKey: key.toString("base64url") } : {}),
+      resends: rec.resends + 1,
+      expiresAt: now + ttl * 1000,
+      resendAvailableAt: now + cooldown * 1000
+    };
+    const replaced = this.store.replaceIfMatch
+      ? await this.store.replaceIfMatch(`dotp:${challengeId}`, raw!, JSON.stringify(updated), this.deviceOtpRecordTtl())
+      : false;
+    if (!replaced) {
+      throw invalidChallenge("Verification challenge is invalid or expired");
+    }
+    await this.recordEvent({
+      type: "DEVICE_OTP_RESENT", userId: rec.userId, ip: input.ip ?? rec.ip ?? undefined,
+      detail: `challenge=${challengeId} resend=${updated.resends}`
+    });
+
+    return {
+      challengeId,
+      userId: rec.userId,
+      otpCode,
+      expiresAt: iso(updated.expiresAt),
+      resendAvailableAt: iso(updated.resendAvailableAt),
+      resendsRemaining: Math.max(0, this.config.deviceOtpMaxResends - updated.resends),
+      attemptsRemaining: Math.max(0, this.config.deviceOtpMaxAttempts - triesNow)
+    };
+  }
+
+  async verifyDeviceOtpChallenge(
+    challengeId: string,
+    input: { challengeToken: string; code: string; deviceName?: string; ip?: string; userAgent?: string; location?: string }
+  ): Promise<DeviceOtpVerifyResult> {
+    const ip = input?.ip ?? "unknown";
+    if (typeof challengeId !== "string" || !SID.test(challengeId)) {
+      await this.recordEvent({ type: "DEVICE_OTP_FAILED", ip: input?.ip, detail: "reason=invalid-id" });
+      this.risk.recordAuthFailure(input?.ip, undefined);
+      throw invalidChallenge("Verification code is invalid or expired");
+    }
+
+    const raw = await this.store.get(`dotp:${challengeId}`);
+    const rec = safeJson<DeviceLoginOtpRecord>(raw);
+    const secretHash = this.parseChallengeSecretHash(challengeId, input?.challengeToken);
+    // Validate the HttpOnly challenge token BEFORE burning OTP attempts, preventing unauthenticated DoS.
+    if (!rec || rec.purpose !== "device-login-otp" || !secretHash || !eqHex(secretHash, rec.secretHash)) {
+      const gate = await this.guard.check({ scope: "device-otp-verify", ip }, { maxPerIp: 30, windowSeconds: 900, lockoutSeconds: 900, delayAfter: 10 });
+      await this.recordEvent({ type: "DEVICE_OTP_FAILED", ip: input?.ip, detail: "reason=invalid-challenge" });
+      this.risk.recordAuthFailure(input?.ip, undefined);
+      if (!gate.allowed) throw new ZtfError("ZTF_RATE_LIMITED", `Too many attempts; retry in ${gate.retryAfterSeconds}s`, 429);
+      throw invalidChallenge("Verification code is invalid or expired");
+    }
+
+    const now = this.now();
+    if (rec.expiresAt <= now) {
+      await this.store.del(`dotp:${challengeId}`, `dotp:${challengeId}:tries`, `dotp:${challengeId}:rcool`);
+      await this.recordEvent({ type: "DEVICE_OTP_EXPIRED", userId: rec.userId, ip: input.ip, detail: `challenge=${challengeId}` });
+      this.risk.recordAuthFailure(input.ip, rec.userId);
+      throw invalidChallenge("Verification code is invalid or expired");
+    }
+
+    const maxAttempts = this.config.deviceOtpMaxAttempts;
+    const tries = await this.store.incr(`dotp:${challengeId}:tries`, this.deviceOtpTriesTtl());
+    if (tries > maxAttempts) {
+      await this.store.del(`dotp:${challengeId}`, `dotp:${challengeId}:tries`, `dotp:${challengeId}:rcool`);
+      await this.recordEvent({ type: "DEVICE_OTP_RATE_LIMITED", userId: rec.userId, ip: input.ip, detail: `challenge=${challengeId} reason=max-attempts` });
+      this.risk.recordAuthFailure(input.ip, rec.userId);
+      throw new ZtfError("ZTF_RATE_LIMITED", "Too many verification attempts; retry in 900s", 429);
+    }
+
+    const code = typeof input?.code === "string" ? input.code.trim() : "";
+    const key = this.serverPairingKey() ?? (rec.codeKey ? Buffer.from(rec.codeKey, "base64url") : undefined);
+    const codeMac = key && /^\d{6}$/.test(code) ? this.deviceOtpMac(key, challengeId, rec.userId, code) : undefined;
+    if (!codeMac || !eqHex(codeMac, rec.codeMac)) {
+      this.risk.recordAuthFailure(input.ip, rec.userId);
+      await this.recordEvent({
+        type: "DEVICE_OTP_FAILED", userId: rec.userId, ip: input.ip,
+        detail: `challenge=${challengeId} reason=bad-code attempt=${tries}/${maxAttempts}`
+      });
+      if (tries >= maxAttempts) {
+        await this.store.del(`dotp:${challengeId}`, `dotp:${challengeId}:tries`, `dotp:${challengeId}:rcool`);
+        await this.recordEvent({ type: "DEVICE_OTP_RATE_LIMITED", userId: rec.userId, ip: input.ip, detail: `challenge=${challengeId} reason=max-attempts` });
+        throw new ZtfError("ZTF_RATE_LIMITED", "Too many verification attempts; retry in 900s", 429);
+      }
+      throw invalidChallenge("Verification code is invalid or expired");
+    }
+
+    if ((await this.store.members(`ud:${rec.userId}`)).length >= 20) {
+      throw new ZtfValidationError("Device limit reached; revoke an unused device first");
+    }
+
+    const consumed = await this.store.consumeChallenge({
+      key: `dotp:${challengeId}`,
+      purpose: "device-login-otp",
+      userId: rec.userId,
+      secretHash,
+      checkCode: true,
+      codeMac,
+      nowMs: now
+    });
+    if (!consumed.ok) {
+      await this.recordEvent({
+        type: "DEVICE_OTP_FAILED", userId: rec.userId, ip: input.ip,
+        detail: `challenge=${challengeId} reason=${consumed.reason ?? "consume-failed"}`
+      });
+      throw invalidChallenge("Verification code is invalid or expired");
+    }
+    await this.store.del(`dotp:${challengeId}:tries`, `dotp:${challengeId}:rcool`);
+
+    // Never re-trust a previously revoked device ID: always issue a brand-new 256-bit device credential.
+    const ua = (input.userAgent ?? rec.userAgent ?? "").slice(0, 200);
+    const parsedUa = parseUserAgent(ua);
+    const deviceId = randomUUID();
+    const deviceSecret = randomBytes(32).toString("base64url");
+    const deviceCredential = `${deviceId}.${deviceSecret}`;
+    const name = this.cleanDeviceName(input.deviceName ?? rec.deviceName, ua);
+    const location = this.cleanLocation(input.location) ?? rec.location ?? null;
+    const deviceRec: DeviceRecord = {
+      userId: rec.userId,
+      name,
+      userAgent: ua,
+      os: parsedUa.os,
+      browser: parsedUa.browser,
+      createdAt: now,
+      secretHash: sha(deviceSecret)
+    };
+    const loginMeta: DeviceLoginMeta = { firstLoginAt: now, lastLoginAt: now, lastLocation: location };
+
+    await this.store.set(`d:${deviceId}`, JSON.stringify(deviceRec));
+    await this.store.set(`d:${deviceId}:status`, "trusted");
+    await this.store.set(`d:${deviceId}:seen`, JSON.stringify({ at: now, ip: input.ip ?? rec.ip ?? null }));
+    await this.store.set(`d:${deviceId}:login`, JSON.stringify(loginMeta));
+    await this.store.setIfAbsent(`ufirst:${rec.userId}`, "1");
+    await this.store.addMember(`ud:${rec.userId}`, deviceId);
+    await this.store.addMember("devices", deviceId);
+
+    await this.recordEvent({
+      type: "DEVICE_OTP_VERIFIED", userId: rec.userId, ip: input.ip,
+      detail: `challenge=${challengeId} device=${deviceId}${location ? ` location=${location}` : ""}`
+    });
+    await this.recordEvent({
+      type: "DEVICE_REGISTERED", userId: rec.userId, ip: input.ip,
+      detail: `device=${deviceId} status=trusted method=email-otp`
+    });
+
+    const session = await this.createSession({
+      userId: rec.userId,
+      ip: input.ip ?? rec.ip ?? undefined,
+      userAgent: ua,
+      deviceCredential
+    });
+    const { secretHash: _h, ...device } = (await this.deviceInfo(deviceId))!;
+    return { device, deviceCredential, session };
+  }
+
+  async cancelDeviceOtpChallenge(challengeId: string, input: { challengeToken: string }): Promise<void> {
+    if (typeof challengeId !== "string" || !SID.test(challengeId)) return;
+    const raw = await this.store.get(`dotp:${challengeId}`);
+    const rec = safeJson<DeviceLoginOtpRecord>(raw);
+    const secretHash = this.parseChallengeSecretHash(challengeId, input?.challengeToken);
+    if (!rec || rec.purpose !== "device-login-otp" || !secretHash || !eqHex(secretHash, rec.secretHash)) {
+      return;
+    }
+    await this.store.del(`dotp:${challengeId}`, `dotp:${challengeId}:tries`, `dotp:${challengeId}:rcool`);
   }
 
   // ------------------------------------------------------------------ generic step-up challenges & single-use grants

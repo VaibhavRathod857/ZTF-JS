@@ -3,8 +3,8 @@ import type { ChildProcess } from "node:child_process";
 import { createServer } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import request from "supertest";
-import * as mw from "ztf-express-mw";
-import { RedisDecisionCache } from "ztf-policy-service";
+import * as mw from "@ztfjs/express-mw";
+import { RedisDecisionCache } from "@ztfjs/policy-service";
 import { SERVICE_KEY, buildApp, pol, startPds, user } from "./helpers.js";
 
 const freePort = () => new Promise<number>((res) => { const s = createServer().listen(0, () => { const p = (s.address() as any).port; s.close(() => res(p)); }); });

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   AuditLogger, MemoryAuditStore, MemoryDecisionCache, MemoryPolicyStore,
   MemorySecurityStore, RiskAssessor, SecurityService, createPdsApp
-} from "ztf-policy-service";
+} from "@ztfjs/policy-service";
 import { ADMIN_KEY, AUDITOR_KEY, SERVICE_KEY, pol } from "./helpers.js";
 
 const HASH_KEY = "phase-g-hmac-account-hash-key-0123456789-abcd";

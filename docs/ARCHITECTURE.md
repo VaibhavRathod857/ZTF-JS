@@ -8,14 +8,14 @@ Who installs what. Solid boxes are ZTF-JS packages; dashed boxes are infrastruct
 flowchart LR
   subgraph APP["Your application (any Express 5 app)"]
     AUTH["Your authentication middleware<br/>(session / JWT / IdP). Sets req.user"]
-    MW["ztf-express-mw<br/>ztf() + requireZtfAccess()  = PEP"]
+    MW["@ztfjs/express-mw<br/>ztf() + requireZtfAccess()  = PEP"]
     CTRL["Your controllers"]
     AUTH --> MW --> CTRL
   end
-  SDK["ztf-sdk<br/>types, policy validation,<br/>PdsClient"]
+  SDK["@ztfjs/sdk<br/>types, policy validation,<br/>PdsClient"]
   MW -. uses .-> SDK
 
-  subgraph PDS["ztf-policy-service (PDS)"]
+  subgraph PDS["@ztfjs/policy-service (PDS)"]
     API["/v1/decide  /v1/events<br/>(service key)"]
     CC["ContextCollector"]
     RA["RiskAssessor<br/>(in-memory windows)"]
@@ -38,7 +38,7 @@ flowchart LR
   DC --- REDIS
   AL --- MONGO
 
-  CLI["ztf-cli"] -- "admin key" --> ADM
+  CLI["@ztfjs/cli"] -- "admin key" --> ADM
   DASH["ztf-dashboard<br/>(React, via same-origin /pds proxy)"] -- "admin key" --> ADM
   classDef infra stroke-dasharray: 5 5;
 ```
@@ -52,7 +52,7 @@ sequenceDiagram
   autonumber
   participant C as Client
   participant A as Your auth middleware
-  participant P as ztf-express-mw (PEP)
+  participant P as @ztfjs/express-mw (PEP)
   participant D as PDS /v1/decide
   participant K as Redis cache
   participant M as MongoDB audit

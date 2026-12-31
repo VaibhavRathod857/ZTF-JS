@@ -4,26 +4,27 @@
  */
 import { createHmac } from "node:crypto";
 import type { RequestHandler, Request, Router } from "express";
-import { ztf } from "ztf-express-mw";
-import type { ZtfOptions } from "ztf-express-mw";
-import { jwtAuth } from "ztf-express-mw/jwt";
-import type { JwtAuthOptions } from "ztf-express-mw/jwt";
-import { reportLoginFailure, reportLoginSuccess, securityRoutes, startSession } from "ztf-express-mw/security";
-import type { LoginFailureHookOptions, LoginSuccessHookOptions } from "ztf-express-mw/security";
+import { ztf } from "@ztfjs/express-mw";
+import type { ZtfOptions } from "@ztfjs/express-mw";
+import { jwtAuth } from "@ztfjs/express-mw/jwt";
+import type { JwtAuthOptions } from "@ztfjs/express-mw/jwt";
+import { reportLoginFailure, reportLoginSuccess, securityRoutes, startSession } from "@ztfjs/express-mw/security";
+import type { LoginFailureHookOptions, LoginSuccessHookOptions } from "@ztfjs/express-mw/security";
 import {
   AuditLogger, DecisionService, MemoryAuditStore, MemoryDecisionCache, MemoryPolicyStore, MemorySecurityStore,
   RedisSecurityStore, RiskAssessor, SecurityService
-} from "ztf-policy-service";
-import type { AuditStore, RiskConfig, SecurityConfig, SecurityStore } from "ztf-policy-service";
-import type { DeviceMode, Policy, SecurityClient } from "ztf-sdk";
-import { ZtfConfigError, parsePolicyDocument } from "ztf-sdk";
-import { PdsClient, createPdsSecurityClient } from "ztf-sdk/server";
+} from "@ztfjs/policy-service";
+import type { AuditStore, RiskConfig, SecurityConfig, SecurityStore } from "@ztfjs/policy-service";
+import type { DeviceMode, Policy, SecurityClient } from "@ztfjs/sdk";
+import { ZtfConfigError, parsePolicyDocument } from "@ztfjs/sdk";
+import { PdsClient, createPdsSecurityClient } from "@ztfjs/sdk/server";
 
-export * from "ztf-express-mw";
-export * from "ztf-express-mw/security";
-export * from "ztf-express-mw/adapters";
-export { jwtAuth } from "ztf-express-mw/jwt";
-export type { JwtAuthOptions } from "ztf-express-mw/jwt";
+export * from "@ztfjs/express-mw";
+export * from "@ztfjs/express-mw/security";
+export * from "@ztfjs/express-mw/adapters";
+export { jwtAuth } from "@ztfjs/express-mw/jwt";
+export type { JwtAuthOptions } from "@ztfjs/express-mw/jwt";
+export { ZtfError } from "@ztfjs/sdk";
 
 export interface ZTFSecurityToggles {
   /** Master switch for per-request session and device verification. Default true. */
