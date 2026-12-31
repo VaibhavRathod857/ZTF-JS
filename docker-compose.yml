@@ -27,7 +27,7 @@ services:
       MONGODB_URI: mongodb://mongo:27017/ztf
       REDIS_URL: redis://redis:6379
       ZTF_CACHE_TTL: "30"
-      ZTF_MFA_KEY: ${ZTF_MFA_KEY:-}
+      ZTF_MFA_KEY: ${ZTF_MFA_KEY:?set ZTF_MFA_KEY in .env}
       ZTF_AUDIT_MODE: ${ZTF_AUDIT_MODE:-best-effort}
       # Trust X-Forwarded-For only from private-network peers (the dashboard's nginx / the app).
       ZTF_TRUST_PROXY: uniquelocal
