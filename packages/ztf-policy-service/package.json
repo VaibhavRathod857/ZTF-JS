@@ -6,10 +6,39 @@
   "license": "MIT",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "bin": { "ztf-pds": "./dist/bin.js" },
-  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
-  "files": ["dist", "README.md", "LICENSE"],
-  "engines": { "node": ">=20.19" },
-  "publishConfig": { "access": "public" },
-  "dependencies": { "express": "^5.0.0", "ioredis": "^5.4.0", "mongoose": "^9.0.0", "@ztfjs/sdk": "^0.1.0" }
+  "bin": {
+    "ztf-pds": "./dist/bin.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.19"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "express": "^5.0.0",
+    "ioredis": "^5.4.0",
+    "mongoose": "^9.0.0",
+    "@ztfjs/sdk": "^0.1.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/VaibhavRathod857/ZTF-JS.git",
+    "directory": "packages/ztf-policy-service"
+  },
+  "homepage": "https://github.com/VaibhavRathod857/ZTF-JS#readme",
+  "bugs": {
+    "url": "https://github.com/VaibhavRathod857/ZTF-JS/issues"
+  }
 }

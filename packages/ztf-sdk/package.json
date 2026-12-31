@@ -7,11 +7,34 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
-    "./server": { "types": "./dist/server.d.ts", "default": "./dist/server.js" }
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
+    }
   },
-  "files": ["dist", "README.md", "LICENSE"],
-  "engines": { "node": ">=20.19" },
-  "publishConfig": { "access": "public" },
-  "sideEffects": false
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.19"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/VaibhavRathod857/ZTF-JS.git",
+    "directory": "packages/ztf-sdk"
+  },
+  "homepage": "https://github.com/VaibhavRathod857/ZTF-JS#readme",
+  "bugs": {
+    "url": "https://github.com/VaibhavRathod857/ZTF-JS/issues"
+  }
 }
