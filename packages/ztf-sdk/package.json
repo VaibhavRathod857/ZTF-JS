@@ -1,0 +1,16 @@
+{
+  "name": "ztf-sdk",
+  "version": "0.1.0",
+  "description": "ZTF-JS shared types, policy schema/validation, typed errors and PDS clients",
+  "type": "module",
+  "license": "MIT",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./server": { "types": "./dist/server.d.ts", "default": "./dist/server.js" }
+  },
+  "files": ["dist", "README.md", "LICENSE"],
+  "engines": { "node": ">=20.19" },
+  "sideEffects": false
+}

@@ -1,0 +1,41 @@
+{
+  "policies": [
+    {
+      "id": "analyst-read-transfers",
+      "name": "Analysts and admins read transfers",
+      "enabled": true,
+      "effect": "ALLOW",
+      "resource": "transfers",
+      "actions": ["read"],
+      "conditions": { "roles": ["analyst", "treasury-admin"] }
+    },
+    {
+      "id": "treasury-approve-transfer",
+      "name": "Treasury admins approve transfers below high risk with single-use step-up",
+      "enabled": true,
+      "effect": "ALLOW",
+      "resource": "transfers",
+      "actions": ["approve"],
+      "requireStepUp": true,
+      "conditions": { "roles": ["treasury-admin"], "maxRiskLevel": "medium" }
+    },
+    {
+      "id": "deny-high-risk-transfers",
+      "name": "Explicitly deny transfer approvals at high or critical risk",
+      "enabled": true,
+      "effect": "DENY",
+      "resource": "transfers",
+      "actions": ["approve"],
+      "conditions": { "minRiskLevel": "high" }
+    },
+    {
+      "id": "auditor-read-summary",
+      "name": "Auditors and admins read sanitized audit summary",
+      "enabled": true,
+      "effect": "ALLOW",
+      "resource": "audit",
+      "actions": ["read"],
+      "conditions": { "roles": ["auditor", "treasury-admin"] }
+    }
+  ]
+}

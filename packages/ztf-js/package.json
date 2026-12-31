@@ -1,0 +1,32 @@
+{
+  "name": "ztf-js",
+  "version": "0.1.0",
+  "description": "ZTF-JS: Zero Trust framework for Express (one-package install)",
+  "type": "module",
+  "license": "MIT",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.19"
+  },
+  "dependencies": {
+    "jsonwebtoken": "^9.0.2",
+    "ztf-express-mw": "^0.1.0",
+    "ztf-policy-service": "^0.1.0",
+    "ztf-sdk": "^0.1.0"
+  },
+  "peerDependencies": {
+    "express": "^5.0.0"
+  }
+}

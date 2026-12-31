@@ -1,0 +1,11 @@
+{
+  "policies": [
+    { "id": "customer-read-own-orders", "name": "Customers can read their own orders", "enabled": true, "effect": "ALLOW", "resource": "orders", "actions": ["read"], "conditions": { "roles": ["customer"], "ownerOnly": true } },
+    { "id": "employee-read-orders", "name": "Employees can read all orders", "enabled": true, "effect": "ALLOW", "resource": "orders", "actions": ["read"], "conditions": { "roles": ["employee"] } },
+    { "id": "manager-manage-orders", "name": "Managers can read and update orders", "enabled": true, "effect": "ALLOW", "resource": "orders", "actions": ["read", "update"], "conditions": { "roles": ["manager"] } },
+    { "id": "manager-read-invoices", "name": "Managers can read invoices", "enabled": true, "effect": "ALLOW", "resource": "invoices", "actions": ["read"], "conditions": { "roles": ["manager"] } },
+    { "id": "admin-full-access", "name": "Administrators can do anything (unless denied)", "enabled": true, "effect": "ALLOW", "resource": "*", "actions": ["*"], "priority": 100, "conditions": { "roles": ["admin"] } },
+    { "id": "deny-suspended-accounts", "name": "Suspended accounts are always denied", "enabled": true, "effect": "DENY", "resource": "*", "actions": ["*"], "priority": 1000, "conditions": { "attributes": { "suspended": true } } },
+    { "id": "deny-high-risk", "name": "Deny everything while assessed risk is high", "enabled": true, "effect": "DENY", "resource": "*", "actions": ["*"], "priority": 900, "conditions": { "minRiskLevel": "high" } }
+  ]
+}

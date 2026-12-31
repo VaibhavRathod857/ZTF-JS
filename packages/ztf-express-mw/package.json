@@ -1,0 +1,53 @@
+{
+  "name": "ztf-express-mw",
+  "version": "0.1.0",
+  "description": "ZTF-JS Express middleware: the Policy Enforcement Point (fail-closed)",
+  "type": "module",
+  "license": "MIT",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./jwt": {
+      "types": "./dist/jwt.d.ts",
+      "default": "./dist/jwt.js"
+    },
+    "./security": {
+      "types": "./dist/security.d.ts",
+      "default": "./dist/security.js"
+    },
+    "./adapters": {
+      "types": "./dist/adapters.d.ts",
+      "default": "./dist/adapters.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.19"
+  },
+  "dependencies": {
+    "dompurify": "^3.5.2",
+    "helmet": "^8.3.1",
+    "jsdom": "^27.4.0",
+    "ztf-sdk": "^0.1.0"
+  },
+  "peerDependencies": {
+    "express": "^5.0.0",
+    "jsonwebtoken": "^9.0.0"
+  },
+  "peerDependenciesMeta": {
+    "jsonwebtoken": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/jsdom": "^28.0.2"
+  }
+}

@@ -1,0 +1,63 @@
+# Local reference infrastructure. Copy .env.example to .env and set every secret first:
+#   cp .env.example .env && docker compose up --build
+# Only loopback ports are published. MongoDB and Redis are NOT reachable from the host network.
+services:
+  mongo:
+    image: mongo:7
+    volumes: [mongo-data:/data/db]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      retries: 10
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes: [redis-data:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+  pds:
+    build: { context: ., target: pds }
+    environment:
+      ZTF_SERVICE_KEYS: ${ZTF_SERVICE_KEY:?set ZTF_SERVICE_KEY in .env}
+      ZTF_ADMIN_KEYS: ops:admin:${ZTF_ADMIN_KEY:?set ZTF_ADMIN_KEY in .env}
+      ZTF_ACCOUNT_HASH_KEY: ${ZTF_ACCOUNT_HASH_KEY:?set ZTF_ACCOUNT_HASH_KEY in .env}
+      ZTF_POLICY_FILE: /data/policies.json
+      MONGODB_URI: mongodb://mongo:27017/ztf
+      REDIS_URL: redis://redis:6379
+      ZTF_CACHE_TTL: "30"
+      ZTF_MFA_KEY: ${ZTF_MFA_KEY:-}
+      ZTF_AUDIT_MODE: ${ZTF_AUDIT_MODE:-best-effort}
+      # Trust X-Forwarded-For only from private-network peers (the dashboard's nginx / the app).
+      ZTF_TRUST_PROXY: uniquelocal
+    volumes:
+      - ./examples/express-demo/policies/policies.json:/seed/policies.json:ro
+      - pds-data:/data
+    # seed the writable policy file once, then start the service
+    entrypoint: ["sh", "-c", "[ -f /data/policies.json ] || cp /seed/policies.json /data/policies.json; exec node packages/ztf-policy-service/dist/bin.js"]
+    depends_on:
+      mongo: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    ports: ["127.0.0.1:4000:4000"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/readyz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      retries: 10
+  demo:
+    build: { context: ., target: demo }
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      ZTF_PDS_URL: http://pds:4000
+      ZTF_SERVICE_KEY: ${ZTF_SERVICE_KEY}
+    depends_on:
+      pds: { condition: service_healthy }
+    ports: ["127.0.0.1:3000:3000"]
+  dashboard:
+    build: { context: ., target: dashboard }
+    depends_on: [pds]
+    ports: ["127.0.0.1:8080:80"]
+volumes:
+  mongo-data:
+  redis-data:
+  pds-data:

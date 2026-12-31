@@ -1,0 +1,32 @@
+{
+  "policies": [
+    {
+      "id": "customer-read-orders",
+      "name": "Customers read their own orders",
+      "enabled": true,
+      "effect": "ALLOW",
+      "resource": "orders",
+      "actions": ["read"],
+      "conditions": { "roles": ["customer"], "ownerOnly": true }
+    },
+    {
+      "id": "admin-manage-orders",
+      "name": "Store admins manage orders",
+      "enabled": true,
+      "effect": "ALLOW",
+      "resource": "orders",
+      "actions": ["read", "refund"],
+      "conditions": { "roles": ["store-admin"] }
+    },
+    {
+      "id": "account-security-change",
+      "name": "Sensitive account security changes require single-use step-up",
+      "enabled": true,
+      "effect": "ALLOW",
+      "resource": "account-security",
+      "actions": ["update"],
+      "requireStepUp": true,
+      "conditions": { "roles": ["customer", "store-admin"] }
+    }
+  ]
+}

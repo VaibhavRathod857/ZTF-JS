@@ -1,0 +1,32 @@
+{
+  "policies": [
+    {
+      "id": "student-read-own",
+      "name": "Students may read only their own record",
+      "enabled": true,
+      "effect": "ALLOW",
+      "resource": "student-records",
+      "actions": ["read"],
+      "conditions": { "roles": ["student"], "ownerOnly": true }
+    },
+    {
+      "id": "faculty-read-records",
+      "name": "Faculty may read student records",
+      "enabled": true,
+      "effect": "ALLOW",
+      "resource": "student-records",
+      "actions": ["read"],
+      "conditions": { "roles": ["faculty", "registrar"] }
+    },
+    {
+      "id": "registrar-update-grades",
+      "name": "Registrars may update grades with single-use step-up verification",
+      "enabled": true,
+      "effect": "ALLOW",
+      "resource": "student-records",
+      "actions": ["grade:update"],
+      "requireStepUp": true,
+      "conditions": { "roles": ["registrar"] }
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "name": "ztf-cli",
+  "version": "0.1.0",
+  "description": "ZTF-JS command line: init, status, doctor, policy validate/list, audit",
+  "type": "module",
+  "license": "MIT",
+  "bin": { "ztf": "./dist/bin.js" },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+  "files": ["dist", "README.md", "LICENSE"],
+  "engines": { "node": ">=20.19" },
+  "dependencies": { "ztf-sdk": "^0.1.0" }
+}

@@ -1,0 +1,23 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "packages/ztf-sdk"
+    },
+    {
+      "path": "packages/ztf-express-mw"
+    },
+    {
+      "path": "packages/ztf-policy-service"
+    },
+    {
+      "path": "packages/ztf-cli"
+    },
+    {
+      "path": "packages/ztf-js"
+    },
+    {
+      "path": "examples/express-demo"
+    }
+  ]
+}
