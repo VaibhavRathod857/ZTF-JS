@@ -8,7 +8,7 @@ ZTF-JS integrates with existing Express.js applications and provides centralized
 
 ---
 
-## 🚀 Key Features
+##  Key Features
 
 - **Policy-Based Access Control (PBAC):** Control access to application resources using configurable security policies.
 - **Centralized Policy Decision Service:** Evaluate authorization requests through a dedicated service.
