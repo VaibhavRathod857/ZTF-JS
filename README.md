@@ -1,223 +1,449 @@
-# ZTF-JS
+# ZTF-JS — Zero Trust Framework for JavaScript Applications
 
-A reusable, fail-closed **Zero-Trust authorization framework for Express applications**.
+**ZTF-JS** is a modular Zero Trust security framework designed to bring centralized, policy-based access control and request verification to JavaScript full-stack applications.
 
-You keep your own authentication. ZTF-JS adds a Policy Enforcement Point (Express middleware) and a
-Policy Decision Service (PDS) that evaluates declarative RBAC/ABAC policies with default-deny, explainable
-rule-based risk scoring, optional Redis decision caching and MongoDB audit logging, plus a CLI and an admin dashboard.
+It follows the principle of **Never Trust, Always Verify**, helping developers secure existing applications without rebuilding their authentication systems or changing their entire backend architecture.
 
-> **Scope, honestly.** Installing the packages does **not** secure your app by itself. Only routes you guard with
-> `requireZtfAccess()` are protected, your authentication middleware must be trustworthy, and the PDS, Redis and
-> MongoDB must be deployed correctly. See [docs/SECURITY.md](docs/SECURITY.md) for what is and is not covered.
-> ZTF-JS is **inspired by** the research paper "ZTF-JS: A Lightweight Zero-Trust Framework for JavaScript Full-Stack
-> Applications"; it is an independent implementation and nothing here claims to reproduce the paper's results.
-> No external penetration testing or formal security certification has been performed.
+ZTF-JS integrates with existing Express.js applications and provides centralized policy evaluation through a Policy Decision Service (PDS).
 
-## Continuous verification, XSS, CSRF and brute force
-Sessions, token revocation, device trust, TOTP step-up, XSS/CSRF middleware and distributed login limiting are
-documented in [docs/SECURITY_FEATURES.md](docs/SECURITY_FEATURES.md), with the single-package `@ztfjs/core` setup.
+---
 
-## Packages
+## 🚀 Key Features
 
-| Package | Purpose |
+- **Policy-Based Access Control (PBAC):** Control access to application resources using configurable security policies.
+- **Centralized Policy Decision Service:** Evaluate authorization requests through a dedicated service.
+- **Express.js Middleware:** Integrate Zero Trust authorization into existing Express routes.
+- **Risk-Based Access Evaluation:** Consider request and user context during access decisions.
+- **Default Deny:** Deny access when no applicable policy grants permission.
+- **Fail-Closed Security:** Block protected requests when a trustworthy authorization decision cannot be obtained.
+- **Audit Logging:** Record access decisions and security-related events.
+- **Redis Caching:** Improve policy decision performance with optional Redis caching.
+- **MongoDB Integration:** Store audit records when configured.
+- **CLI Support:** Initialize, validate, diagnose, and manage ZTF configurations.
+- **Additional Security Features:** Device trust, TOTP MFA, session revocation, CSRF protection, and brute-force protection.
+
+---
+
+## 🏗️ Architecture
+
+ZTF-JS uses a centralized authorization architecture.
+
+```text
+        Client Request
+              |
+              v
+     Existing Authentication
+              |
+              v
+      Express Middleware
+        (PEP)
+              |
+              v
+     Policy Decision Service
+        (PDP)
+              |
+       +------+------+
+       |             |
+       v             v
+  Risk Assessment  Policy Engine
+       |             |
+       +------+------+
+              |
+              v
+       Access Decision
+         ALLOW / DENY
+              |
+              v
+      Express Route Guard
+         /          \
+      ALLOW         DENY
+        |             |
+        v             v
+   Route Handler   Block Request
+```
+
+### How It Works
+
+1. A client sends a request to the application.
+2. The existing authentication system verifies the user.
+3. ZTF-JS middleware obtains the authenticated user's identity.
+4. The middleware sends an authorization request to the Policy Decision Service.
+5. The PDS evaluates configured policies and request context.
+6. The PDS returns an `ALLOW` or `DENY` decision.
+7. The Express middleware enforces the decision and allows or blocks access.
+
+---
+
+## 📦 Project Packages
+
+ZTF-JS is organized as a modular npm-workspaces monorepo.
+
+| Package | Responsibility |
 |---|---|
-| `@ztfjs/sdk` | Types, strict policy validation, typed errors, request IDs. `@ztfjs/sdk` is browser-safe; `@ztfjs/sdk/server` has the Node clients |
-| `@ztfjs/express-mw` | The PEP: `ztf()`, `requireZtfAccess()`; subpaths `@ztfjs/express-mw/jwt`, `@ztfjs/express-mw/security`, `@ztfjs/express-mw/adapters` |
-| `@ztfjs/policy-service` | The PDS: ContextCollector, RiskAssessor, PolicyEngine, DecisionCache (Redis), AuditLogger (MongoDB), admin API, `ztf-pds` binary |
-| `@ztfjs/core` | One-package facade: `new ZTF()` plus all middleware |
-| `@ztfjs/cli` | `ztf init | status | doctor | policy validate | policy list | audit` |
-| `ztf-dashboard` | React + Vite admin console (private workspace, not published) |
-| `examples/express-demo` | An ordinary Express app with a small JWT login, protected with ZTF-JS |
-| `examples/campus-erp` | Custom user schema + `fromExpressUser()`, RBAC/ownerOnly, device approval, step-up grade update |
-| `examples/ecommerce` | Session-based storefront + `fromExpressSession()`, brute-force hooks, `RiskConfig`, step-up account change |
-| `examples/saas-fintech` | Upstream RS256 OIDC verification + `fromOidcClaims()`, risk policies, `sensitiveActions`, audit summary |
+| `@ztfjs/sdk` | Shared types, policy validation, errors, and utilities |
+| `@ztfjs/express-mw` | Express middleware and route authorization |
+| `@ztfjs/policy-service` | Policy evaluation, risk assessment, and audit logging |
+| `@ztfjs/core` | Unified framework interface |
+| `@ztfjs/cli` | Project initialization and security management |
 
-## Install
+**Additional component:** `ztf-dashboard` provides a React and Vite administration interface. It is a private workspace, not a published npm package.
 
-The packages are not published to npm. Use the workspace (development) or pack tarballs:
+---
+
+## 🛠️ Technology Stack
+
+- Node.js
+- JavaScript / TypeScript declarations
+- Express.js
+- MongoDB
+- Redis
+- JWT
+- React.js
+- Vite
+- npm Workspaces
+
+---
+
+# ⚡ Getting Started
+
+## 1. Requirements
+
+Before integrating ZTF-JS, make sure you have:
+
+- Node.js 20.19 or later
+- npm
+- An existing Node.js and Express.js application
+- Express 5 for the documented integration
+- MongoDB and Redis when their optional capabilities are required
+
+## 2. Install ZTF-JS
+
+Inside your existing application's backend directory, install the required packages:
 
 ```bash
-git clone <this repo> && cd ztf-js
-npm install && npm run build:libs
-# in your own project, install from tarballs produced by `npm pack` in each packages/* directory:
-npm install ./ztfjs-sdk-0.1.0.tgz ./ztfjs-express-mw-0.1.0.tgz ./ztfjs-cli-0.1.0.tgz   # + @ztfjs/policy-service to run the PDS
-npm install express@^5 jsonwebtoken@^9      # peer dependencies (jsonwebtoken only for @ztfjs/express-mw/jwt)
+npm install @ztfjs/sdk @ztfjs/express-mw @ztfjs/policy-service @ztfjs/cli
 ```
 
-Requirements: Node ≥ 20.19, Express 5. `scripts/consumer-test.mjs` verifies exactly this flow in a clean directory.
-
-## Quick start
-
-**1. Scaffold** (never overwrites existing files without `--force`):
+Install the documented peer dependencies:
 
 ```bash
-npx ztf init        # ztf.config.json, policies/policies.json (customer/employee/manager/admin examples), .env.example
+npm install express@^5 jsonwebtoken@^9
 ```
 
-**2. Run the policy service** (see [environment variables](#policy-service-configuration)):
+You can also install `@ztfjs/core` if you want to use the unified framework interface.
+
+## 3. Initialize ZTF-JS
+
+Run the following command inside your backend directory:
 
 ```bash
-ZTF_SERVICE_KEYS=<32+ char key> ZTF_ADMIN_KEYS=ops:admin:<32+ char key> \
-ZTF_POLICY_FILE=policies/policies.json ZTF_PDS_PORT=4000 npx ztf-pds
+npx ztf init
 ```
 
-**3. Integrate** (this is the whole integration):
+This creates the initial configuration files:
 
-```ts
+```text
+server/
+├── ztf.config.json
+├── policies/
+│   └── policies.json
+└── .env.example
+```
+
+The initializer does not overwrite existing files unless `--force` is provided.
+
+## 4. Configure Environment Variables
+
+Configure the Policy Decision Service and application credentials.
+
+Example:
+
+```env
+ZTF_PDS_URL=http://localhost:4000
+ZTF_SERVICE_KEY=your_strong_service_key
+
+ZTF_SERVICE_KEYS=your_strong_service_key
+ZTF_ADMIN_KEYS=ops:admin:your_strong_admin_key
+
+ZTF_POLICY_FILE=policies/policies.json
+ZTF_PDS_PORT=4000
+
+REDIS_URL=redis://localhost:6379
+MONGODB_URI=mongodb://localhost:27017/ztf_audit
+```
+
+Use strong, unique secrets in your actual environment. Never commit real credentials to GitHub.
+
+## 5. Start the Policy Decision Service
+
+Start the PDS using the environment variables configured for your application.
+
+For example:
+
+```bash
+npx ztf-pds
+```
+
+The Policy Decision Service evaluates authorization requests and returns access decisions to the Express middleware.
+
+---
+
+# 🔐 Integrating ZTF-JS into an Existing Express Application
+
+One of the main goals of ZTF-JS is to integrate Zero Trust authorization into an existing application without replacing its authentication system.
+
+### Step 1: Import ZTF-JS Middleware
+
+In your Express backend:
+
+```javascript
 import express from "express";
-import { ztf, requireZtfAccess } from "@ztfjs/express-mw";
 
-const app = express();
-app.use(express.json());
-app.use(yourAuthenticationMiddleware);          // MUST set req.user from VERIFIED credentials
-app.use(ztf({                                   // mount once, after authentication
-  policyServiceUrl: process.env.ZTF_PDS_URL,
-  serviceApiKey: process.env.ZTF_SERVICE_KEY
-}));
-
-app.get("/api/orders",
-  requireZtfAccess({ resource: "orders", action: "read" }),
-  ordersController);
+import {
+  ztf,
+  requireZtfAccess
+} from "@ztfjs/express-mw";
 ```
 
-**4. Verify**: `npx ztf doctor`, then `npx ztf audit`.
+### Step 2: Keep Your Existing Authentication
 
-A runnable end-to-end walkthrough with curl and expected statuses: `npm run build:libs && bash scripts/demo.sh`
-(see [Demo](#demo)).
+ZTF-JS works with your existing authentication mechanism.
 
-## Public API
+For example, if your application already uses JWT authentication, continue verifying the JWT and attaching the authenticated user to `req.user`.
 
-### `ztf(options?) → RequestHandler` (`@ztfjs/express-mw`)
-Installs request context (`req.ztf`) and a validated `X-Request-Id`. It never blocks by itself.
+```javascript
+app.use(yourAuthenticationMiddleware);
+```
 
-| Option | Meaning |
-|---|---|
-| `policyServiceUrl`, `serviceApiKey` | PDS location and service key (fallback env: `ZTF_PDS_URL`, `ZTF_SERVICE_KEY`). Missing → throws at startup |
-| `timeoutMs` | Per-decision timeout, default 2000 |
-| `getPrincipal(req)` | Extract the principal. Default reads `req.user` (`{ id \| sub \| userId, roles \| role, attributes? }`). Read only data set by **trusted** auth code |
-| `reportAuthFailures` | Forward "credentials presented but no principal" events to the PDS risk engine and audit log |
-| `requestIdHeader` | Default `x-request-id`; malformed inbound values are replaced |
-| `client` | Inject a custom `DecisionClient` (tests) |
-| `onDecision` | Observer hook; errors in it are ignored |
+The authentication middleware must establish a trusted user identity before ZTF authorization runs.
 
-### `requireZtfAccess({ resource, action, resourceAttributes? })`
-Route guard. `resourceAttributes(req)` supplies attributes of the object being accessed **from your own data**
-(e.g. `{ ownerId }` after loading the record). Never derive them from the request body or query.
+### Step 3: Initialize ZTF Middleware
 
-| Outcome | Status | Body `error.code` |
-|---|---|---|
-| No valid authenticated principal | **401** | `ZTF_AUTHENTICATION_REQUIRED` / `ZTF_INVALID_IDENTITY` |
-| PDS decided DENY (incl. default deny) | **403** | `ZTF_ACCESS_DENIED` (+ `reasonCode`) |
-| No decision obtainable: PDS down, timeout, bad credentials, malformed/mismatched reply, PDS 4xx/5xx | **503** | `ZTF_DECISION_UNAVAILABLE` |
-| `ztf()` not mounted before the guard, or an unexpected error | **500** (still blocked) | `ZTF_NOT_CONFIGURED` / `ZTF_INTERNAL` |
-| Explicit ALLOW | calls `next()`; `req.ztf.decision` has `{ policyId, riskLevel, cached, … }` | |
+Add ZTF middleware after authentication:
 
-Only a well-formed `ALLOW` whose `requestId` matches the request passes. The guard sends its own responses, so an
-application error handler cannot turn a failure into access. Responses carry `X-Request-Id`.
+```javascript
+app.use(
+  ztf({
+    policyServiceUrl: process.env.ZTF_PDS_URL,
+    serviceApiKey: process.env.ZTF_SERVICE_KEY
+  })
+);
+```
 
-### `jwtAuth({ secret, algorithms, issuer?, audience?, rolesClaim?, attributeClaims? })` (`@ztfjs/express-mw/jwt`)
-Optional convenience for apps that use JWTs. `algorithms` is **required** (and `none` is rejected). Invalid tokens leave
-`req.user` unset, so the guard returns 401. On its own, `jwtAuth()` performs stateless signature/claim verification
-(no JWKS/key rotation); enable continuous verification via `ZTF` (or `ztf({ verification })`) for session and token revocation,
-see [docs/SECURITY_FEATURES.md](docs/SECURITY_FEATURES.md).
+### Step 4: Protect Your Application Routes
 
-### SDK
-`@ztfjs/sdk`: `validatePolicy`, `validatePolicies`, `parsePolicyDocument`, types (`Policy`, `DecisionRequest`, …), `ZtfError` family,
-`resolveRequestId`. `@ztfjs/sdk/server`: `PdsClient`, `PdsAdminClient`, `probeReadiness`, `readPolicyFile`.
+Use `requireZtfAccess()` to protect the routes that require authorization.
 
-## Middleware order
+Example:
 
-1. `express.json()` etc. · 2. **your authentication** · 3. **`ztf()`** · 4. routes with **`requireZtfAccess()`**.
-Putting `ztf()` before authentication means guarded routes see no principal and return 401. Omitting `ztf()` makes guards return 500 (blocked).
+```javascript
+app.get(
+  "/api/profile",
+  requireZtfAccess({
+    resource: "profile",
+    action: "read"
+  }),
+  (req, res) => {
+    res.json({
+      message: "Profile accessed successfully"
+    });
+  }
+);
+```
 
-## Policies
+Another example:
 
-Declarative JSON, validated strictly (unknown fields are rejected). **Explicit DENY always beats ALLOW; no match = DENY.**
-Full schema, resolution rules and examples: [docs/POLICIES.md](docs/POLICIES.md).
+```javascript
+app.post(
+  "/api/orders",
+  requireZtfAccess({
+    resource: "orders",
+    action: "create"
+  }),
+  (req, res) => {
+    res.json({
+      message: "Order created successfully"
+    });
+  }
+);
+```
+
+**Important:** `ztf()` initializes the request context and middleware. Actual route authorization is enforced by `requireZtfAccess()`.
+
+Keep public routes such as registration and login outside protected authorization guards.
+
+---
+
+## 📋 Policy Configuration
+
+ZTF-JS uses JSON policy documents to define which users can access specific resources and perform specific actions.
+
+Example policy:
 
 ```json
-{ "id": "orders-read", "name": "Authorized users can read orders", "enabled": true, "effect": "ALLOW",
-  "resource": "orders", "actions": ["read"], "conditions": { "roles": ["customer", "admin"] } }
+{
+  "id": "orders-read",
+  "name": "Allow customers and admins to read orders",
+  "enabled": true,
+  "effect": "ALLOW",
+  "resource": "orders",
+  "actions": ["read"],
+  "conditions": {
+    "roles": ["customer", "admin"]
+  }
+}
 ```
 
-## Policy service configuration
+### Understanding the Policy
 
-| Variable | Default | Meaning |
-|---|---|---|
-| `ZTF_SERVICE_KEYS` | **required** | Comma-separated keys PEPs use for `/v1/*`. **≥32 chars**; placeholders such as `change-me…` are refused at startup (`openssl rand -hex 32`) |
-| `ZTF_ADMIN_KEYS` | **required** | Comma-separated `id:role:key` (role `admin` or `auditor`; key ≥32 chars, same checks) for `/admin/*` |
-| `ZTF_POLICY_FILE` | `./policies.json` | Policy file; invalid file → refuses to start; missing → no policies (deny all) |
-| `MONGODB_URI` | unset | Audit storage. Unset → **in-memory, lost on restart** (warning logged) |
-| `REDIS_URL` | unset | Decision cache. Unset → caching disabled |
-| `ZTF_CACHE_TTL` | 30 | Cache TTL (seconds) |
-| `ZTF_AUDIT_MODE` | `best-effort` | `required` = no decision unless the audit write succeeds (503); `best-effort` = buffer and continue |
-| `ZTF_PDS_PORT` | 4000 | Listen port |
-| `ZTF_TRUST_PROXY` | unset | Express `trust proxy` (set when behind a reverse proxy so source IPs are right). Only trust proxies that **overwrite** `X-Forwarded-For` |
-| `ZTF_CORS_ORIGIN` | unset | Exact origin allowed to call `/admin` from a browser |
-| `ZTF_LOG_LEVEL` | `info` | `debug|info|warn|error` (secrets are redacted) |
-
-Endpoints: `POST /v1/decide`, `POST /v1/events` (service key) · `GET /healthz`, `GET /readyz` (public) ·
-`GET /admin/{status,policies,audit,stats}` (admin or auditor) · `POST|PUT|PATCH|DELETE /admin/policies…` (admin only).
-
-## CLI
-
-```
-ztf init [--force]          ztf status                 ztf doctor
-ztf policy validate [file]  ztf policy list
-ztf audit [--decision ALLOW|DENY] [--principal id] [--resource name] [--risk level] [--q text] [--limit n] [--json]
-ztf sessions list|revoke|revoke-user    ztf devices list|approve|revoke
-ztf security status|events|reset-mfa
-```
-Reads `ZTF_PDS_URL` and `ZTF_ADMIN_KEY`. The admin key is only sent over https (or to loopback), and a URL from `ztf.config.json` is honored only for loopback targets; for any other host set `ZTF_PDS_URL` explicitly (`ZTF_ALLOW_INSECURE_HTTP=1` overrides the https rule on a trusted network). Exit codes: 0 ok, 1 failure, 2 usage. Keys are never printed.
-
-## Dashboard
-
-```bash
-ZTF_PDS_URL=http://localhost:4000 npm run dev -w ztf-dashboard     # http://localhost:5173
-```
-Pages: Overview, Access decisions, Audit logs, Policies (validate/create/edit/enable/disable/delete), Risk monitoring,
-Service health, Configuration. Every number comes from the admin API; there is no placeholder data. Permissions are enforced by
-the service (an `auditor` key can read but gets 403 on changes), not by hiding buttons. The key is kept in `sessionStorage`.
-
-## Demo
-
-`bash scripts/demo.sh` starts Redis, the PDS and the example app and asserts: unauthenticated → 401, authenticated-but-unauthorized → 403,
-authorized → 200, unmatched → default DENY, explicit DENY beats admin ALLOW, a policy change flips the decision, audit events are queryable,
-repeat decisions hit the Redis cache, and **PDS outage → 503 (never 200)**, plus a second endpoint using the same middleware.
-Manual curl equivalents:
-
-```bash
-TOKEN=$(curl -s -X POST localhost:3000/login -H 'content-type: application/json' -d '{"username":"alice","password":"alice-pw"}' | jq -r .token)
-curl -i localhost:3000/api/orders                                   # 401
-curl -i localhost:3000/api/orders/o2 -H "authorization: Bearer $TOKEN"   # 403 (bob's order; ownerOnly policy)
-curl -i localhost:3000/api/orders/o1 -H "authorization: Bearer $TOKEN"   # 200
-ZTF_PDS_URL=http://localhost:4000 ZTF_ADMIN_KEY=… npx ztf audit --principal alice
-```
-Demo users: alice/bob (customer), erin (employee), mia (manager), root (admin), sam (suspended admin, password `<name>-pw`). **Demo credentials only.**
-
-## Universal integration guides
-- Complete guide (install, quick start, adapters, env vars, checklist, migration, troubleshooting, diagrams): [docs/UNIVERSAL_INTEGRATION.md](docs/UNIVERSAL_INTEGRATION.md)
-- Brute-force protection (`reportLoginFailure` / `reportLoginSuccess`, `ZTF_BF_*`, `ZTF_ACCOUNT_HASH_KEY`): [docs/BRUTE_FORCE.md](docs/BRUTE_FORCE.md)
-- Step-up authentication (`Policy.requireStepUp`, `sensitiveActions`, `X-ZTF-Step-Up-Grant`): [docs/STEP_UP.md](docs/STEP_UP.md)
-- Configurable risk engine & identity adapters (`RiskConfig`, `fromExpressUser`, `fromExpressSession`, `fromOidcClaims`): [docs/RISK_AND_ADAPTERS.md](docs/RISK_AND_ADAPTERS.md)
-
-## Tests, benchmarks, deployment
-
-- `npm test` (unit + integration + real-Redis + CLI), `npm run test:consumer`, `bash scripts/demo.sh`, `node scripts/dashboard-smoke.mjs`: [docs/TESTING.md](docs/TESTING.md)
-- `npm run bench` writes [docs/BENCHMARKS.md](docs/BENCHMARKS.md) from real measurements only.
-- Docker Compose reference stack and production guidance: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
-- Diagrams: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · Threat model and limitations: [docs/SECURITY.md](docs/SECURITY.md)
-
-## What is built, what you configure, what is future
-
-| | |
+| Property | Description |
 |---|---|
-| **Built in** | Fail-closed PEP; RBAC + ABAC (roles, principal/resource attributes, ownership, risk bounds); default-deny and DENY-overrides; strict policy validation; rule-based explainable risk scoring (incl. `critical` gate); Redis decision cache with policy-version-aware keys; audit logging with required/best-effort modes; admin API with admin/auditor roles and throttling of failed authentication; JWT helper; continuous verification, session and token revocation; device trust (`HttpOnly` bearer cookie, not hardware-bound); TOTP MFA step-up; XSS headers/detection/DOMPurify/encoding/validation helpers, CSRF protection, and distributed login brute-force protection (opt-in middleware or `ZTF` defaults); unified `@ztfjs/core` facade; CLI; dashboard |
-| **You configure / integrate** | Your authentication/password verification (any provider, via `req.user` or `getPrincipal`); TLS and network isolation; MongoDB and persistent Redis (`appendonly yes`, `maxmemory-policy noeviction`); secrets management; reverse proxy / `trust proxy`; mounting XSS/CSRF/rate-limit middleware and output encoding; backups of the policy file |
-| **Not implemented (future)** | WebAuthn / hardware-bound device keys, MFA recovery codes, security notifications (e-mail/SMS), SIEM export, JWKS/key rotation (OIDC signature verification must run upstream before `fromOidcClaims()`), shared (multi-replica) policy store, shared risk state (risk counters are process-local per PDS replica), per-user admin accounts/SSO, multi-tenant isolation |
+| `id` | Unique policy identifier |
+| `name` | Policy description |
+| `enabled` | Enables or disables the policy |
+| `effect` | ALLOW or DENY |
+| `resource` | Application resource |
+| `actions` | Permitted actions |
+| `conditions` | Conditions required for access |
 
-## Real application integration example
+### Authorization Rules
 
-An isolated Hostel Management integration copy is available at [`integrations/hostel-management`](integrations/hostel-management/README.md). It upgrades the original backend to Express 5, keeps MongoDB/JWT authentication host-owned, adds the `fromExpressUser()` adapter and ZTF policy guards to the existing protected routes, and includes local integration tests. Follow that guide from the monorepo root; it uses the local unpublished `@ztfjs/core` workspace package.
-#   Z T F - J S  
- 
+- **Default Deny:** Access is denied if no applicable policy grants permission.
+- **Deny Overrides:** An explicit DENY takes precedence over an ALLOW.
+- **Fail Closed:** Protected requests are blocked if a trustworthy decision cannot be obtained.
+- **Validated Decisions:** Only a valid ALLOW decision with a matching request ID can pass the authorization guard.
+
+---
+
+## 🔍 Verify Your Integration
+
+After configuring the middleware and policies, run:
+
+```bash
+npx ztf status
+npx ztf doctor
+npx ztf policy validate
+```
+
+You can also inspect audit information:
+
+```bash
+npx ztf audit
+```
+
+Test your protected endpoints with authorized and unauthorized users to verify that the policies are being enforced correctly.
+
+---
+
+## 🧩 Identity Adapters
+
+ZTF-JS provides adapters for different authentication and identity sources:
+
+- `fromExpressUser()`
+- `fromExpressSession()`
+- `fromOidcClaims()`
+
+These adapters help map an application's existing identity information into the format expected by ZTF-JS.
+
+OIDC claims must be verified upstream before using `fromOidcClaims()`.
+
+---
+
+## 🔒 Additional Security Capabilities
+
+Beyond basic policy-based authorization, the project includes additional security functionality:
+
+| Feature | Purpose |
+|---|---|
+| Risk Assessment | Evaluate request risk |
+| Device Trust | Manage device approval and trust |
+| TOTP MFA | Additional verification for sensitive actions |
+| Session Revocation | Revoke active sessions |
+| Token Revocation | Invalidate tokens |
+| CSRF Protection | Protect against cross-site request forgery |
+| Brute-Force Protection | Detect repeated login failures |
+| Audit Logging | Maintain security event records |
+| Step-Up Authentication | Require additional verification for sensitive operations |
+
+Some features require additional configuration and application-level integration. Refer to the relevant documentation before enabling them.
+
+---
+
+## 🖥️ Example Integrations
+
+The repository includes example applications demonstrating different integration approaches:
+
+- `examples/express-demo` — Basic Express and JWT integration.
+- `examples/campus-erp` — Custom user identity, RBAC, ownership checks, and step-up verification.
+- `examples/ecommerce` — Session-based authentication and risk configuration.
+- `examples/saas-fintech` — OIDC identity integration and sensitive operations.
+- `integrations/hostel-management` — Integration with an existing Hostel Management application.
+
+These examples demonstrate how ZTF-JS can be added while keeping application-owned authentication and business logic.
+
+---
+
+## 📚 Documentation
+
+For detailed technical information, refer to:
+
+| Document | Description |
+|---|---|
+| [Universal Integration](docs/UNIVERSAL_INTEGRATION.md) | Installation and integration guide |
+| [Architecture](docs/ARCHITECTURE.md) | System architecture and request flow |
+| [Policies](docs/POLICIES.md) | Policy schema and evaluation |
+| [Security](docs/SECURITY.md) | Security model and limitations |
+| [Security Features](docs/SECURITY_FEATURES.md) | Additional security functionality |
+| [Risk and Adapters](docs/RISK_AND_ADAPTERS.md) | Risk configuration and identity adapters |
+| [Brute Force Protection](docs/BRUTE_FORCE.md) | Login protection |
+| [Step-Up Authentication](docs/STEP_UP.md) | Additional verification |
+| [Testing](docs/TESTING.md) | Testing instructions |
+| [Deployment](docs/DEPLOYMENT.md) | Deployment guidance |
+
+---
+
+## 🧪 Testing
+
+Run the project's tests from the monorepo root:
+
+```bash
+npm test
+npm run test:consumer
+```
+
+Run the end-to-end demonstration:
+
+```bash
+bash scripts/demo.sh
+```
+
+---
+
+## 🚧 Project Status
+
+ZTF-JS is an actively developed final-year engineering project focused on making Zero Trust authorization easier to integrate into JavaScript applications.
+
+The framework is intended to provide reusable security components while allowing developers to retain their existing application authentication and business logic.
+
+Production use requires appropriate configuration, infrastructure security, testing, and an independent security review.
+
+---
+
+## 👨‍💻 Project Information
+
+**Project Name:** ZTF-JS  
+**Full Name:** Zero Trust Framework for JavaScript Full-Stack Applications  
+**Project Type:** Final Year Engineering Project  
+**Category:** Cybersecurity / Application Security  
+**Backend:** Node.js and Express.js  
+**Architecture:** Modular npm-workspaces monorepo
+
+---
+
+## 📄 License
+
+See the [LICENSE](LICENSE) file for licensing information.
+
+---
+
+**ZTF-JS — Bringing Zero Trust Security to JavaScript Applications.**
